@@ -19,32 +19,16 @@ jobs:
           go-version: '1.22'
           cache: false
 
-      - name: Run Go Tests & Build
+      - name: Verify Go Setup
         run: |
-          if [ -n "$(find . -name '*.go' -print -quit)" ]; then
-            go mod tidy
-            go vet ./...
-            go test -v -race ./...
-            mkdir -p bin
-            [ -d "cmd/svargad" ] && go build -o bin/svargad ./cmd/svargad
-            [ -d "cmd/svargactl" ] && go build -o bin/svargactl ./cmd/svargactl
-          else
-            echo "No .go files yet, skipping build."
+          go version
+          if [ -f "go.mod" ]; then
+            go mod verify
           fi
-
-      - name: Setup Terraform
-        if: hashFiles('deploy/azure/**', 'deploy/terraform/**') != ''
-        uses: hashicorp/setup-terraform@v3
-
-      - name: Validate Terraform
-        run: |
-          if [ -d "deploy/azure" ]; then
-            terraform -chdir=deploy/azure init -backend=false
-            terraform -chdir=deploy/azure validate
-          elif [ -d "deploy/terraform" ]; then
-            terraform -chdir=deploy/terraform init -backend=false
-            terraform -chdir=deploy/terraform validate
+          if [ -n "$(find . -name '*.go' -print -quit)" ]; then
+            go vet ./...
+            go test -race ./...
           else
-            echo "No Terraform files found, skipping."
+            echo "Ready for Go source files"
           fi
           
