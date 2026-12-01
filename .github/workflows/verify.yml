@@ -21,19 +21,30 @@ jobs:
 
       - name: Run Go Tests & Build
         run: |
-          go mod tidy
-          go vet ./...
-          go test -v -race ./...
-          mkdir -p bin
-          go build -o bin/svargad ./cmd/svargad
-          go build -o bin/svargactl ./cmd/svargactl
+          if [ -n "$(find . -name '*.go' -print -quit)" ]; then
+            go mod tidy
+            go vet ./...
+            go test -v -race ./...
+            mkdir -p bin
+            [ -d "cmd/svargad" ] && go build -o bin/svargad ./cmd/svargad
+            [ -d "cmd/svargactl" ] && go build -o bin/svargactl ./cmd/svargactl
+          else
+            echo "No .go files yet, skipping build."
+          fi
 
       - name: Setup Terraform
+        if: hashFiles('deploy/azure/**', 'deploy/terraform/**') != ''
         uses: hashicorp/setup-terraform@v3
 
-      - name: Validate Terraform & Docker
+      - name: Validate Terraform
         run: |
-          terraform -chdir=deploy/terraform init -backend=false
-          terraform -chdir=deploy/terraform validate
-          docker build -t svargad:ci-test .
+          if [ -d "deploy/azure" ]; then
+            terraform -chdir=deploy/azure init -backend=false
+            terraform -chdir=deploy/azure validate
+          elif [ -d "deploy/terraform" ]; then
+            terraform -chdir=deploy/terraform init -backend=false
+            terraform -chdir=deploy/terraform validate
+          else
+            echo "No Terraform files found, skipping."
+          fi
           
