@@ -54,7 +54,186 @@
 ---
 
 ## 01. Engineering Overview
+<div align="center">⚡ SVARGA MESH CORE
 
+Distributed Systems Engineering in Go
+
+Consensus • Durable Storage • Fencing • State Machine
+
+<p>
+  <img src="https://img.shields.io/badge/Go-1.26-00ADD8?style=for-the-badge&logo=go&logoColor=white"/>
+  <img src="https://img.shields.io/badge/RAFT-CONSENSUS-6C63FF?style=for-the-badge"/>
+  <img src="https://img.shields.io/badge/DURABLE-WAL-FF8C42?style=for-the-badge"/>
+  <img src="https://img.shields.io/badge/STATUS-ACTIVE-2EA44F?style=for-the-badge"/>
+</p>Building the foundations of reliable distributed infrastructure.
+
+"Overview" (#-overview) • "Architecture" (#-architecture) • "Testing" (#-testing) • "Roadmap" (#-roadmap)
+
+</div>---
+
+🧠 Overview
+
+Svarga Mesh Core is a Go-based distributed systems engineering project focused on building foundational infrastructure for reliable, consistent, and fault-tolerant distributed environments.
+
+The project explores four essential engineering domains:
+
+- Raft consensus state management
+- Durable Write-Ahead Logging (WAL)
+- Epoch-based fencing
+- State machine execution
+
+The goal is to develop these components incrementally, verify their behavior through automated tests, and progressively integrate them into a cohesive distributed systems core.
+
+⚙️ Core Components
+
+Component| Engineering Focus| Status
+Raft Consensus| Node roles, terms and leadership transitions| Implemented
+Disk WAL| Durable write-ahead logging| Implemented
+Epoch Fencing| Epoch-based coordination| Implemented
+State Machine| State machine foundation| Implemented
+"svargad"| Daemon executable| In Progress
+"svargactl"| Command-line interface| In Progress
+
+🏗️ Architecture
+
+                SVARGA MESH CORE
+                        |
+          +-------------+-------------+
+          |                           |
+       CONSENSUS                    STORAGE
+          |                           |
+      Raft Node                   Disk WAL
+          |                           |
+          +-------------+-------------+
+                        |
+                 EPOCH FENCING
+                        |
+                  STATE MACHINE
+                        |
+                 INTEGRATION LAYER
+                        |
+             +----------+----------+
+             |                     |
+          svargad               svargactl
+          Daemon                   CLI
+
+🔐 Engineering Principles
+
+- Consistency: Controlled consensus state transitions.
+- Durability: Disk-backed write-ahead logging.
+- Coordination: Epoch-based fencing mechanisms.
+- Concurrency: Thread-safe Raft node state access.
+- Verification: Package-level automated testing.
+- Fault Tolerance: Progressive development toward resilient distributed execution.
+
+📁 Project Structure
+
+svarga-mesh-core/
+│
+├── cmd/
+│   ├── svargad/
+│   │   └── main.go
+│   │
+│   └── svargactl/
+│       └── main.go
+│
+├── internal/
+│   ├── consensus/
+│   │   ├── raft_node.go
+│   │   └── raft_node_test.go
+│   │
+│   ├── fencing/
+│   │
+│   ├── statemachine/
+│   │
+│   └── wal/
+│
+├── go.mod
+└── README.md
+
+Package contents will expand as implementation progresses.
+
+🛠️ Technology Stack
+
+Technology| Purpose
+Go| Core implementation
+Raft| Consensus state management
+Disk WAL| Durable storage
+Epoch Fencing| Coordination
+Go Testing| Automated verification
+Linux / Termux| Development environment
+Git / GitHub| Version control
+
+🧪 Testing
+
+Individual package verification:
+
+go test ./internal/consensus
+go test ./internal/fencing
+go test ./internal/statemachine
+go test ./internal/wal
+
+Full Repository Verification
+
+go test ./...
+
+Current verification status:
+
+- Consensus package: Passing
+- Fencing package: Passing
+- State machine package: Passing
+- WAL package: Passing
+- Full repository test: Pending
+
+The full repository test currently encounters empty daemon and CLI entry-point files. These are planned implementation tasks.
+
+🚀 Development Roadmap
+
+- [x] Initialize Go module
+- [x] Implement disk-backed WAL foundation
+- [x] Implement epoch fencing foundation
+- [x] Implement state machine foundation
+- [x] Implement Raft node state transitions
+- [x] Add initial Raft node tests
+- [ ] Implement daemon entry point
+- [ ] Implement CLI entry point
+- [ ] Integrate Raft with WAL
+- [ ] Integrate consensus with state machine
+- [ ] Implement network communication
+- [ ] Build multi-node cluster functionality
+- [ ] Add distributed failure testing
+- [ ] Verify recovery and fault tolerance
+
+📊 Project Status
+
+Active Development
+
+Svarga Mesh Core is an evolving distributed systems implementation.
+
+Current development focuses on building independently testable core modules before progressing toward full system integration.
+
+Implementation claims and project capabilities are documented according to verified repository state.
+
+🎯 Long-Term Direction
+
+The long-term engineering direction includes:
+
+- Distributed consensus
+- Persistent state recovery
+- Multi-node coordination
+- Replicated state machines
+- Fault-tolerant execution
+- Reliable distributed infrastructure
+
+---
+
+<div align="center">⚡ SVARGA MESH CORE
+
+Engineering Reliable Distributed Systems
+
+Built with Go. Driven by Engineering.
+
+</div>
 Enterprise Platform Mesh is an open-source platform engineering project focused on integrating cloud infrastructure, Kubernetes runtime controls, security enforcement, CI/CD automation, observability and operational resilience.
 
 The project brings together:
