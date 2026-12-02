@@ -51,6 +51,19 @@
   <a href="https://github.com/kunalnios44-ctrl">GitHub Profile</a>
 </p>
 
+<div align="center">
+
+### TWO-REPOSITORY ENGINEERING PORTFOLIO
+
+| Repository | Focus |
+|---|---|
+| **Enterprise Platform Mesh** | Cloud Infrastructure • Platform Engineering • DevSecOps |
+| **Svarga Mesh Core** | Go • Distributed Systems • WAL • Consensus Foundations |
+
+[Enterprise Platform Mesh](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh) &nbsp;•&nbsp; [Svarga Mesh Core](https://github.com/kunalnios44-ctrl/svarga-mesh-core)
+
+</div>
+
 ---
 
 ## 01. Svarga Mesh Core — Verified Proof of Work
