@@ -66,298 +66,201 @@
 
 ---
 
+
 ## 01. Svarga Mesh Core — Verified Proof of Work
 
 [![Svarga Mesh Core](https://img.shields.io/badge/Svarga%20Mesh%20Core-Go%201.26%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://github.com/kunalnios44-ctrl/svarga-mesh-core)
 [![Verification](https://img.shields.io/github/actions/workflow/status/kunalnios44-ctrl/svarga-mesh-core/verify.yml?branch=main&style=for-the-badge&label=verification)](https://github.com/kunalnios44-ctrl/svarga-mesh-core/actions/workflows/verify.yml)
 [![Proof of Work](https://img.shields.io/badge/Proof%20of%20Work-Inspect-6f42c1?style=for-the-badge)](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/PROOF_OF_WORK.md)
 
-**Svarga Mesh Core** is a Go-based distributed-systems engineering project focused on durable storage, consensus foundations, fencing, deterministic state transitions, and a small local control-plane surface.
+**What it is:** a Go systems-engineering project for building reliable distributed-system foundations.
 
-### Verified implementation
+**What it demonstrates:** durable storage, consensus state, fencing, deterministic state transitions, a local daemon, a CLI, automated tests, and GitHub Actions verification.
 
-| Area | Evidence in repository |
-|---|---|
-| Durable WAL | Length-framed records, CRC32 validation, bounded record size, synchronous append, and incomplete-tail recovery |
-| Consensus foundations | Explicit role/term state and controlled state transitions |
-| Fencing | Mutex-protected monotonic epochs and stale-epoch rejection |
-| State machine | Deterministic transitions and event replay |
-| Daemon | Local HTTP `/healthz` and `/version` endpoints with graceful shutdown |
-| CLI | `version`, `status`, and `help` commands |
-| Automated verification | gofmt, `go vet ./...`, tests, and `go build ./...` through GitHub Actions |
+### What each part actually does
 
-### Source-level proof
+| Component | What it does | Why it matters |
+|---|---|---|
+| **WAL** | Writes durable, checksummed records and recovers an incomplete tail after interruption | Protects persisted state from silent corruption and partial writes |
+| **Consensus foundation** | Tracks node role/term state and controlled transitions | Provides the state-management foundation needed before distributed consensus can be built |
+| **Fencing** | Uses monotonic epochs and rejects stale epochs | Helps prevent an older operation from acting after a newer owner/state has taken over |
+| **State machine** | Applies deterministic transitions and supports event replay | Makes state changes predictable and testable |
+| **Daemon** | Exposes local /healthz and /version endpoints and shuts down gracefully | Gives the system a small operational control surface |
+| **CLI** | Provides version, status, and help commands | Gives an operator a simple local way to inspect the project |
+| **CI verification** | Runs formatting, vet, tests, and build checks | Turns the implementation into inspectable, repeatable evidence |
 
-- [WAL implementation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/internal/wal/disk_wal.go)
-- [Fencing implementation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/internal/fencing/epoch.go)
-- [Daemon implementation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/cmd/svargad/main.go)
-- [CLI implementation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/cmd/svargactl/main.go)
-- [Architecture](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/ARCHITECTURE.md)
-- [Live Proof of Work document](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/PROOF_OF_WORK.md)
+### Proof you can inspect
 
-### Git history proof
+**Source:** [WAL](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/internal/wal/disk_wal.go) · [Fencing](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/internal/fencing/epoch.go) · [Daemon](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/cmd/svargad/main.go) · [CLI](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/cmd/svargactl/main.go)
 
-The repository contains focused implementation, test, correction, and CI commits, including:
+**Engineering record:** [Architecture](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/ARCHITECTURE.md) · [Live Proof of Work](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/PROOF_OF_WORK.md) · [Git history](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commits/main) · [Live Actions](https://github.com/kunalnios44-ctrl/svarga-mesh-core/actions)
 
-- [WAL record-size and checksum validation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/1abf4e0b063afba30cdf324d650a58430106fdc9)
-- [WAL corruption and size-limit tests](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/067e23e05aa31e892e73376e8f40406abf3d3704)
-- [WAL error-matching correction](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/dd68f83be6b6d25a19e178edc95e6acb284fba2e)
-- [CLI output made testable](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/a4e4cd0b1b4a030185a02823f57458b03cb0f8f1)
-- [CLI output and exit-code tests](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/2b5a892c6925bc1da0af5886f76ff3697074f143)
-- [Daemon endpoint tests](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/7c4614c53b83012dc3c9080d6cfa87996f6dba84)
-- [Go formatting correction for CI](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/353728592f32a1402c2adb638760fa701dd4390a)
+### Verification
 
-### Verification commands
-
-```bash
+~~~bash
 gofmt -w $(find . -name '*.go' -type f)
 go test -count=1 ./...
 go vet ./...
 go build ./...
-```
+~~~
 
-The workflow definition and current run history are independently inspectable in GitHub Actions.
+These checks are also defined in the repository's GitHub Actions workflow.
 
 ### Honest scope
 
 This is **early distributed-systems infrastructure work, not a completed Raft cluster and not production-ready**. Peer replication, leader elections, quorum commit, snapshots, membership changes, authenticated peer transport, and multi-node fault testing remain future work.
 
-Development was carried out through the Android/Termux workflow documented in the Svarga repository. AI assistance is disclosed in the project's Proof of Work document; source code, Git history, tests, and CI runs remain the inspectable evidence.
+Development was carried out through the Android/Termux workflow documented in the Svarga repository. AI assistance is disclosed in the project's Proof of Work document; the source, Git history, tests, and CI runs are the inspectable evidence.
 
-**Repository:** https://github.com/kunalnios44-ctrl/svarga-mesh-core  
-**Proof:** https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/PROOF_OF_WORK.md
+**Repository:** https://github.com/kunalnios44-ctrl/svarga-mesh-core · **Proof:** https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/PROOF_OF_WORK.md
 
 ---
 
-Enterprise Platform Mesh is an open-source platform engineering project focused on integrating cloud infrastructure, Kubernetes runtime controls, security enforcement, CI/CD automation, observability and operational resilience.
+Enterprise Platform Mesh is the **main cloud/platform engineering project**. It connects infrastructure, Kubernetes, security controls, CI/CD, observability, resilience, and an application workload into one repository so the engineering work can be inspected from source code through automated verification.
 
-The project brings together:
+### What this project actually does
 
-- Kubernetes runtime guardrails and admission controls.
-- Go-based platform agent and policy engine.
-- Linux eBPF / Traffic Control network resilience.
-- Zero Trust CI/CD and software supply-chain security.
-- Terraform infrastructure automation and multi-cloud patterns.
-- Container signing and GitOps-oriented delivery.
-- Prometheus, Grafana and OpenTelemetry.
-- Backup, disaster recovery and SLO verification.
-- A security-focused FastAPI payment workload.
+| Area | What happens | Why it matters |
+|---|---|---|
+| **Platform Guardrails** | Go policy logic checks platform rules and Kubernetes-related controls | Stops unsafe or non-compliant changes before they become runtime problems |
+| **Kubernetes Security** | Admission controls, TLS, ServiceAccount, namespace, OIDC and RBAC guardrails validate workloads and access | Adds security checks at the cluster/control-plane boundary |
+| **Zero Trust CI/CD** | CI gates verify security conditions, dependencies and artifacts before delivery | Makes security part of the delivery path instead of a manual afterthought |
+| **Container Signing & Supply Chain** | Builds can be checked for artifact integrity and attestations | Helps establish that the artifact being delivered is the artifact that was verified |
+| **eBPF / Traffic Control** | Linux TC code inspects controlled traffic conditions and applies defined resilience rules | Provides low-level network-resilience testing evidence |
+| **Go Platform Agent** | Connects platform policy/control logic with runtime operations | Provides a small control-plane component for platform enforcement |
+| **Terraform / IaC** | Infrastructure is represented as code and validated through the repository workflow | Makes infrastructure reviewable, repeatable and testable |
+| **Observability** | OpenTelemetry feeds telemetry toward Prometheus/Grafana | Makes system behaviour visible for operations and SRE checks |
+| **SLO / Recovery** | SLO checks, backup verification and DR validation test operational expectations | Shows that reliability includes recovery, not only deployment |
+| **Payment Core** | FastAPI workload uses API-key auth, EU-region restrictions, IBAN validation, idempotency and security tests | Demonstrates how platform/security controls protect a realistic application workload |
 
-**Engineering objective:** Build an architecture where infrastructure, application workloads, security policies and operational verification work as connected engineering systems.
+### How the pieces work together
+
+~~~text
+Developer change
+      ↓
+GitHub Actions
+      ↓
+Build + Tests + Security Checks
+      ↓
+Policy / Zero-Trust Gates
+      ↓
+Artifact Integrity / Signing
+      ↓
+Kubernetes + Platform Controls
+      ↓
+Application Workload
+      ↓
+OpenTelemetry → Prometheus → Grafana
+      ↓
+SLO / Backup / DR Verification
+~~~
+
+The important part is the **working chain**: code is changed → checks run → security/policy controls verify it → the workload is controlled → telemetry is produced → reliability and recovery are checked.
 
 ## 02. Live Engineering Evidence
 
-Reviewers can independently inspect the implementation and verification evidence.
+The repository contains direct inspection points rather than only architecture descriptions.
 
-| Engineering evidence | Direct access |
+| Evidence | Open it to see |
 |---|---|
-| Complete source code | [Repository](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh) |
-| Automated CI/CD | [GitHub Actions](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions) |
-| Main verification workflow | [verify.yml](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/workflows/verify.yml) |
-| Commit history | [Engineering history](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/commits/main) |
-| Platform guardrails | [Source](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/platform-guardrail) |
-| Payment Core | [Application](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/apps/payment-core) |
-| Infrastructure | [Terraform / IaC](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/infra) |
-| Security controls | [Security](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/security) |
-| Linux eBPF | [BPF implementation](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/bpf) |
-| Observability | [Monitoring](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/observability) |
-| Disaster Recovery | [DR implementation](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/dr-backup) |
-| Architecture decisions | [19 ADRs](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/docs) |
+| [Source repository](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh) | The actual implementation |
+| [GitHub Actions](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions) | Workflow runs and their logs |
+| [verify.yml](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/workflows/verify.yml) | Main Go verification workflow |
+| [Commit history](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/commits/main) | Incremental engineering history |
+| [Platform Guardrails](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/platform-guardrail) | Policy engine and guardrail implementation |
+| [Payment Core](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/apps/payment-core) | FastAPI security-focused workload |
+| [Terraform / IaC](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/infra) | Infrastructure configuration |
+| [Security](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/security) | Zero Trust and supply-chain controls |
+| [eBPF](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/bpf) | Linux network-resilience implementation |
+| [Observability](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/observability) | Metrics and telemetry configuration |
+| [DR / Backup](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/dr-backup) | Recovery verification |
+| [19 ADRs](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/docs) | Engineering decisions tied to the implementation |
 
 ## 03. Platform Architecture
 
-```mermaid
-flowchart TD
-    A["Developer / GitHub PR"] --> B["GitHub Actions CI/CD"]
-    B --> C["Build and Test"]
-    B --> D["Security Verification"]
-    C --> E["Platform Guardrails"]
-    D --> E
+The repository separates four practical concerns:
 
-    E --> F["Go Policy Engine"]
-    E --> G["OIDC / RBAC / IAM"]
-    E --> H["Kubernetes Admission"]
-
-    F --> I["Kubernetes Workloads"]
-    G --> I
-    H --> I
-
-    I --> J["Go Platform Agent"]
-    I --> K["Payment Core - FastAPI"]
-    I --> L["Observability"]
-
-    J --> M["Linux eBPF / TC"]
-    L --> N["OpenTelemetry"]
-    N --> O["Prometheus"]
-    O --> P["Grafana"]
-
-    Q["Terraform / Infrastructure"] --> R["Cloud Infrastructure Patterns"]
-    R --> S["Backup / DR / SLO"]
-    S --> T["Recovery Verification"]
-```
-
-The architecture separates the control plane, workload execution, security enforcement and operational monitoring.
+- **Control:** policy engine, platform agent and Kubernetes controls.
+- **Security:** Zero Trust gates, identity/access rules and supply-chain checks.
+- **Workloads:** application and platform components running under those controls.
+- **Operations:** telemetry, SLO checks, backup and recovery verification.
 
 ## 04. Core Engineering Components
 
-### 4.1 Platform Guardrails
+### 4.1 Platform Guardrails — platform-guardrail/
 
-Location: `platform-guardrail/`
+**What it does:** evaluates platform rules and provides enforcement/verification logic.
 
-- Go-based policy engine.
-- Workload policy validation.
-- Kubernetes runtime guardrails.
-- Terraform verification.
-- SLO evaluation.
-- Configuration drift controls.
-- Policy unit tests.
-- Resilience verification.
+**Why it matters:** a platform should reject unsafe configurations instead of discovering the problem after deployment.
 
-### 4.2 Kubernetes Security
+Evidence includes the Go policy engine, policy tests, Terraform verification, SLO evaluation, drift controls and resilience verification.
 
-Location: `deploy/`
+### 4.2 Kubernetes Security — deploy/
 
-- Admission webhook.
-- cert-manager TLS integration.
-- Kubernetes runtime policies.
-- ServiceAccount controls.
-- Namespace security boundaries.
-- OIDC and RBAC guardrails.
-- Workload validation.
+**What it does:** defines admission and workload-level controls, including cert-manager TLS, ServiceAccount controls, namespace boundaries, OIDC/RBAC guardrails and validation.
 
-### 4.3 Zero Trust & Supply Chain
+**Why it matters:** security controls are placed where Kubernetes workloads and access are actually admitted and managed.
 
-Location: `security/`
+### 4.3 Zero Trust & Supply Chain — security/
 
-- Zero Trust CI gates.
-- Container signing.
-- Supply-chain attestations.
-- Artifact integrity verification.
-- Dependency security checks.
-- Secretless authentication patterns.
-- Least-privilege access.
-- Admission policy enforcement.
+**What it does:** verifies security conditions in CI, checks dependencies, protects secrets/access patterns, and records artifact integrity/attestation controls.
 
-### 4.4 Linux eBPF Network Resilience
+**Why it matters:** a secure application is not enough if the build and delivery path can introduce an unverified artifact.
 
-Location: `bpf/chaos_tc.c`
+### 4.4 Linux eBPF Network Resilience — bpf/chaos_tc.c
 
-- Linux Traffic Control.
-- TC egress processing.
-- IPv4 and TCP inspection.
-- Destination-port policy.
-- Controlled packet-drop behaviour.
-- TCP control-flag protection.
-- Policy statistics.
+**What it does:** uses Linux Traffic Control/eBPF logic for controlled packet and TCP-policy testing.
 
-The eBPF implementation is designed for controlled network resilience testing and requires appropriate Linux environment validation.
+**Why it matters:** it provides low-level evidence that network behaviour can be tested and controlled instead of treating the network as an invisible dependency.
 
-### 4.5 Go Platform Agent
+### 4.5 Go Platform Agent — cmd/agent/
 
-Location: `cmd/agent/`
+**What it does:** provides a Go-based runtime/control component for platform policy and resilience operations.
 
-- Go-based platform agent.
-- Policy management.
-- Runtime integration.
-- Resilience controls.
-- Platform verification.
+**Why it matters:** it connects platform policy decisions with an executable control-plane component.
 
-### 4.6 Infrastructure as Code
+### 4.6 Infrastructure as Code — infra/
 
-Location: `infra/`
+**What it does:** stores Terraform/HCL infrastructure configuration and related validation.
 
-- Terraform and HCL.
-- Infrastructure configuration.
-- Multi-cloud infrastructure patterns.
-- Plan verification.
-- Policy validation.
-- Configuration drift considerations.
+**Why it matters:** infrastructure becomes reviewable in Git, repeatable, and subject to the same verification process as application code.
 
-### 4.7 Observability & SRE
+### 4.7 Observability & SRE — observability/
 
-Location: `observability/`
+**What it does:** collects and exposes telemetry using OpenTelemetry, Prometheus and Grafana, with SLO-related verification.
 
-- Prometheus metrics.
-- Grafana dashboards.
-- OpenTelemetry Collector.
-- Telemetry sampling guardrails.
-- SLO verification.
-- Operational monitoring.
+**Why it matters:** engineers can see system behaviour and verify whether reliability objectives are being met.
 
-### 4.8 Backup & Disaster Recovery
+### 4.8 Backup & Disaster Recovery — dr-backup/
 
-Location: `dr-backup/`
+**What it does:** verifies backup and recovery behaviour and checks recovery objectives.
 
-- Backup verification.
-- Recovery objectives.
-- Disaster recovery checks.
-- Operational readiness.
-- Recovery validation.
+**Why it matters:** a backup is only useful if recovery can actually be verified.
 
-### 4.9 Payment Core Security
+### 4.9 Payment Core Security — apps/payment-core/
 
-Location: `apps/payment-core/`
+**What it does:** runs a FastAPI payment workload with API-key authentication, EU-region restrictions, IBAN Mod-97 validation, idempotency, concurrency tests, Bandit, pip-audit and a non-root Docker runtime with health checks.
 
-A security-focused FastAPI payment workload.
+**Why it matters:** this gives the platform a concrete workload to protect and test rather than keeping the security controls purely theoretical.
 
-Implementation areas:
-
-- API-key authentication.
-- EU-region allowlist.
-- IBAN Mod-97 validation.
-- Monetary value handling.
-- SQLite idempotency.
-- Concurrent request testing.
-- Pytest.
-- Bandit.
-- pip-audit.
-- Docker non-root runtime.
-- Container health checks.
-
-This is an engineering prototype, not a production financial service.
-
----
+**Boundary:** this is an engineering prototype, not a production financial service.
 
 ## 05. CI/CD & Automated Verification
 
-GitHub Actions provides the automated verification layer.
+The workflows are the executable verification layer.
 
-| Workflow | Purpose |
+| Workflow | What it checks |
 |---|---|
-| `verify.yml` | Go build, vet and race-enabled tests |
-| `ci-zero-trust-gate.yml` | Zero Trust verification |
-| `backup-dr-verification.yml` | Backup and recovery checks |
+| verify.yml | Go formatting, vet, tests and build |
+| ci-zero-trust-gate.yml | Zero Trust verification |
+| backup-dr-verification.yml | Backup/recovery checks |
 | Payment Core DevSecOps | Application security testing |
-| Container Signing / GitOps | Artifact integrity and delivery |
+| Container Signing / GitOps | Artifact integrity and delivery controls |
 | Multi-Cloud Observability | Observability verification |
 
-[**OPEN ALL LIVE WORKFLOW RUNS →**](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions)
+[**OPEN LIVE WORKFLOW RUNS →**](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions)
 
-### Verification lifecycle
-
-```text
-Source Code
-    |
-    v
-Build
-    |
-    v
-Unit Tests
-    |
-    v
-Security Scanning
-    |
-    v
-Policy Verification
-    |
-    v
-Artifact Integrity
-    |
-    v
-Deployment Controls
-```
-
-A green status represents successful execution of the configured workflow checks. Individual run logs provide the detailed evidence.
+A green workflow run is evidence that the configured checks completed successfully for that run. The individual logs remain the source of truth.
 
 ## 06. Technology Stack
 
@@ -365,144 +268,72 @@ A green status represents successful execution of the configured workflow checks
   <img src="https://skillicons.dev/icons?i=python,go,c,linux,docker,kubernetes,terraform,aws,azure,githubactions,prometheus,grafana" alt="Technology stack icons">
 </p>
 
-| Technology | Engineering role |
+| Technology | Used for |
 |---|---|
-| Python | Automation and application testing |
+| Python | FastAPI workload and automation/testing |
 | Go | Platform agent and policy engine |
 | C | eBPF network processing |
-| Linux | Networking and runtime |
-| Docker | Containerization |
-| Kubernetes | Workload orchestration |
+| Linux | Runtime and networking |
+| Docker | Container packaging and runtime checks |
+| Kubernetes | Workload and platform controls |
 | Terraform | Infrastructure as Code |
-| AWS | Cloud infrastructure patterns |
-| Azure | Cloud infrastructure patterns |
-| GitHub Actions | CI/CD |
-| Prometheus | Metrics |
-| Grafana | Monitoring |
-| OpenTelemetry | Telemetry |
+| AWS / Azure | Cloud infrastructure patterns |
+| GitHub Actions | Automated CI/CD verification |
+| Prometheus / Grafana | Metrics and operational visibility |
+| OpenTelemetry | Telemetry collection |
 
 ## 07. Architecture Decision Records
 
 **ADR-001 through ADR-019**
 
-Architecture documentation captures engineering decisions around:
+The ADRs record why important implementation decisions were made, including Zero Trust supply-chain security, DR/SLOs, artifact gates, secretless authentication, immutable artifacts, canary safety, least-privilege IAM/RBAC, drift handling, dependency hygiene, failure isolation, incident response and telemetry/auditability.
 
-- Zero Trust supply-chain security.
-- Disaster recovery and SLOs.
-- CI artifact verification.
-- Secretless authentication.
-- Immutable artifacts.
-- Progressive delivery and canary safety.
-- Least-privilege IAM and RBAC.
-- Configuration drift.
-- Dependency hygiene.
-- Failure isolation.
-- Incident response.
-- Telemetry and auditability.
-
-[**EXPLORE ALL ARCHITECTURE DECISIONS →**](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/docs)
+[**EXPLORE ARCHITECTURE DECISIONS →**](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/tree/main/docs)
 
 ## 08. Repository Structure
 
-```text
+~~~text
 enterprise-platform-mesh/
-│
-├── .github/
-│   └── workflows/
-│
-├── apps/
-│   └── payment-core/
-│
-├── bpf/
-│   └── chaos_tc.c
-│
-├── cmd/
-│   └── agent/
-│
-├── deploy/
-│
-├── docs/
-│   └── ADR-001 ... ADR-019
-│
-├── dr-backup/
-│
-├── infra/
-│
-├── internal/
-│   └── policy/
-│
-├── observability/
-│
-├── platform/
-│
-├── platform-guardrail/
-│
-├── security/
-│
-├── tools/
-│
-└── README.md
-```
+├── .github/workflows/      # Automated verification and delivery checks
+├── apps/payment-core/      # Security-focused application workload
+├── bpf/                    # Linux eBPF / TC resilience code
+├── cmd/agent/              # Go platform agent
+├── deploy/                 # Kubernetes security/runtime controls
+├── docs/                   # Architecture decisions
+├── dr-backup/              # Backup and recovery verification
+├── infra/                  # Terraform / infrastructure code
+├── internal/policy/        # Internal policy logic
+├── observability/          # Telemetry and monitoring
+├── platform-guardrail/     # Platform policy/guardrail system
+├── security/               # Zero Trust / supply-chain controls
+└── tools/                  # Engineering utilities
+~~~
 
 ## 09. Engineering Principles
 
-**Security by Design**
+This repository follows a simple practical loop:
 
-Security verification is part of the development and delivery lifecycle.
+**Build → Test → Verify → Observe → Recover**
 
-**Least Privilege**
-
-Access and permissions should be restricted to required operations.
-
-**Immutable Artifacts**
-
-Build outputs should be identifiable and verifiable.
-
-**Observable Systems**
-
-Metrics and telemetry should support operational decisions.
-
-**Verified Recovery**
-
-A backup should not be considered reliable without recovery validation.
-
-**Infrastructure as Code**
-
-Infrastructure should be reproducible, reviewable and validated.
-
-**Architecture Traceability**
-
-Important decisions should be documented alongside implementation.
+The point is not to list technologies. The point is to show what each component does, how it is checked, and where the evidence lives.
 
 ## 10. Current Development Status
 
-Enterprise Platform Mesh is an actively developed engineering project.
+Enterprise Platform Mesh is an actively developed engineering project. Its implementation, tests, CI workflows, infrastructure configuration, security controls, observability setup and architecture records can be inspected directly in GitHub.
 
-The repository includes platform components, application workloads, security controls, infrastructure configuration, CI/CD workflows and architecture documentation.
-
-Reviewers can independently examine:
-
-- Source code and commit history.
-- GitHub Actions execution logs.
-- Go policy tests.
-- Payment application tests.
-- Terraform configuration.
-- Kubernetes security manifests.
-- Architecture Decision Records.
-
-**Scope and limitations:** CI success does not independently prove production readiness, regulatory compliance, production-scale resilience or real multi-region availability. Those require environment-level testing and independent validation.
+**Scope:** repository evidence demonstrates implementation and automated verification. It does not by itself prove production readiness, regulatory compliance, production-scale resilience or real multi-region availability.
 
 ## 11. Engineering Areas Demonstrated
 
-| Domain | Project evidence |
+| Domain | Practical evidence |
 |---|---|
-| Platform Engineering | Go agent and policy engine |
-| Kubernetes | Runtime guardrails and admission |
-| DevSecOps | Automated security verification |
-| Cloud Infrastructure | Terraform and HCL |
-| Linux Engineering | eBPF and Traffic Control |
+| Platform Engineering | Go policy engine, agent and Kubernetes guardrails |
+| Kubernetes | Admission/runtime/access controls |
+| DevSecOps | Automated security and delivery verification |
+| Cloud Infrastructure | Terraform/HCL and cloud patterns |
+| Linux Engineering | eBPF / Traffic Control |
 | Supply Chain Security | Signing and attestations |
-| SRE | Prometheus, Grafana and SLO |
+| SRE | Telemetry, metrics and SLO verification |
 | Resilience | Backup and recovery verification |
 | Application Security | FastAPI Payment Core |
 
