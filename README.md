@@ -53,187 +53,69 @@
 
 ---
 
-## 01. Engineering Overview
-<div align="center">⚡ SVARGA MESH CORE
+## 01. Svarga Mesh Core — Verified Proof of Work
 
-Distributed Systems Engineering in Go
+[![Svarga Mesh Core](https://img.shields.io/badge/Svarga%20Mesh%20Core-Go%201.26%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://github.com/kunalnios44-ctrl/svarga-mesh-core)
+[![Verification](https://img.shields.io/github/actions/workflow/status/kunalnios44-ctrl/svarga-mesh-core/verify.yml?branch=main&style=for-the-badge&label=verification)](https://github.com/kunalnios44-ctrl/svarga-mesh-core/actions/workflows/verify.yml)
+[![Proof of Work](https://img.shields.io/badge/Proof%20of%20Work-Inspect-6f42c1?style=for-the-badge)](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/PROOF_OF_WORK.md)
 
-Consensus • Durable Storage • Fencing • State Machine
+**Svarga Mesh Core** is a Go-based distributed-systems engineering project focused on durable storage, consensus foundations, fencing, deterministic state transitions, and a small local control-plane surface.
 
-<p>
-  <img src="https://img.shields.io/badge/Go-1.26-00ADD8?style=for-the-badge&logo=go&logoColor=white"/>
-  <img src="https://img.shields.io/badge/RAFT-CONSENSUS-6C63FF?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/DURABLE-WAL-FF8C42?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/STATUS-ACTIVE-2EA44F?style=for-the-badge"/>
-</p>Building the foundations of reliable distributed infrastructure.
+### Verified implementation
 
-"Overview" (#-overview) • "Architecture" (#-architecture) • "Testing" (#-testing) • "Roadmap" (#-roadmap)
+| Area | Evidence in repository |
+|---|---|
+| Durable WAL | Length-framed records, CRC32 validation, bounded record size, synchronous append, and incomplete-tail recovery |
+| Consensus foundations | Explicit role/term state and controlled state transitions |
+| Fencing | Mutex-protected monotonic epochs and stale-epoch rejection |
+| State machine | Deterministic transitions and event replay |
+| Daemon | Local HTTP `/healthz` and `/version` endpoints with graceful shutdown |
+| CLI | `version`, `status`, and `help` commands |
+| Automated verification | gofmt, `go vet ./...`, tests, and `go build ./...` through GitHub Actions |
 
-</div>---
+### Source-level proof
 
-🧠 Overview
+- [WAL implementation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/internal/wal/disk_wal.go)
+- [Fencing implementation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/internal/fencing/epoch.go)
+- [Daemon implementation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/cmd/svargad/main.go)
+- [CLI implementation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/cmd/svargactl/main.go)
+- [Architecture](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/ARCHITECTURE.md)
+- [Live Proof of Work document](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/PROOF_OF_WORK.md)
 
-Svarga Mesh Core is a Go-based distributed systems engineering project focused on building foundational infrastructure for reliable, consistent, and fault-tolerant distributed environments.
+### Git history proof
 
-The project explores four essential engineering domains:
+The repository contains focused implementation, test, correction, and CI commits, including:
 
-- Raft consensus state management
-- Durable Write-Ahead Logging (WAL)
-- Epoch-based fencing
-- State machine execution
+- [WAL record-size and checksum validation](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/1abf4e0b063afba30cdf324d650a58430106fdc9)
+- [WAL corruption and size-limit tests](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/067e23e05aa31e892e73376e8f40406abf3d3704)
+- [WAL error-matching correction](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/dd68f83be6b6d25a19e178edc95e6acb284fba2e)
+- [CLI output made testable](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/a4e4cd0b1b4a030185a02823f57458b03cb0f8f1)
+- [CLI output and exit-code tests](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/2b5a892c6925bc1da0af5886f76ff3697074f143)
+- [Daemon endpoint tests](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/7c4614c53b83012dc3c9080d6cfa87996f6dba84)
+- [Go formatting correction for CI](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/353728592f32a1402c2adb638760fa701dd4390a)
 
-The goal is to develop these components incrementally, verify their behavior through automated tests, and progressively integrate them into a cohesive distributed systems core.
+### Verification commands
 
-⚙️ Core Components
+```bash
+gofmt -w $(find . -name '*.go' -type f)
+go test -count=1 ./...
+go vet ./...
+go build ./...
+```
 
-Component| Engineering Focus| Status
-Raft Consensus| Node roles, terms and leadership transitions| Implemented
-Disk WAL| Durable write-ahead logging| Implemented
-Epoch Fencing| Epoch-based coordination| Implemented
-State Machine| State machine foundation| Implemented
-"svargad"| Daemon executable| In Progress
-"svargactl"| Command-line interface| In Progress
+The workflow definition and current run history are independently inspectable in GitHub Actions.
 
-🏗️ Architecture
+### Honest scope
 
-                SVARGA MESH CORE
-                        |
-          +-------------+-------------+
-          |                           |
-       CONSENSUS                    STORAGE
-          |                           |
-      Raft Node                   Disk WAL
-          |                           |
-          +-------------+-------------+
-                        |
-                 EPOCH FENCING
-                        |
-                  STATE MACHINE
-                        |
-                 INTEGRATION LAYER
-                        |
-             +----------+----------+
-             |                     |
-          svargad               svargactl
-          Daemon                   CLI
+This is **early distributed-systems infrastructure work, not a completed Raft cluster and not production-ready**. Peer replication, leader elections, quorum commit, snapshots, membership changes, authenticated peer transport, and multi-node fault testing remain future work.
 
-🔐 Engineering Principles
+Development was carried out through the Android/Termux workflow documented in the Svarga repository. AI assistance is disclosed in the project's Proof of Work document; source code, Git history, tests, and CI runs remain the inspectable evidence.
 
-- Consistency: Controlled consensus state transitions.
-- Durability: Disk-backed write-ahead logging.
-- Coordination: Epoch-based fencing mechanisms.
-- Concurrency: Thread-safe Raft node state access.
-- Verification: Package-level automated testing.
-- Fault Tolerance: Progressive development toward resilient distributed execution.
-
-📁 Project Structure
-
-svarga-mesh-core/
-│
-├── cmd/
-│   ├── svargad/
-│   │   └── main.go
-│   │
-│   └── svargactl/
-│       └── main.go
-│
-├── internal/
-│   ├── consensus/
-│   │   ├── raft_node.go
-│   │   └── raft_node_test.go
-│   │
-│   ├── fencing/
-│   │
-│   ├── statemachine/
-│   │
-│   └── wal/
-│
-├── go.mod
-└── README.md
-
-Package contents will expand as implementation progresses.
-
-🛠️ Technology Stack
-
-Technology| Purpose
-Go| Core implementation
-Raft| Consensus state management
-Disk WAL| Durable storage
-Epoch Fencing| Coordination
-Go Testing| Automated verification
-Linux / Termux| Development environment
-Git / GitHub| Version control
-
-🧪 Testing
-
-Individual package verification:
-
-go test ./internal/consensus
-go test ./internal/fencing
-go test ./internal/statemachine
-go test ./internal/wal
-
-Full Repository Verification
-
-go test ./...
-
-Current verification status:
-
-- Consensus package: Passing
-- Fencing package: Passing
-- State machine package: Passing
-- WAL package: Passing
-- Full repository test: Pending
-
-The full repository test currently encounters empty daemon and CLI entry-point files. These are planned implementation tasks.
-
-🚀 Development Roadmap
-
-- [x] Initialize Go module
-- [x] Implement disk-backed WAL foundation
-- [x] Implement epoch fencing foundation
-- [x] Implement state machine foundation
-- [x] Implement Raft node state transitions
-- [x] Add initial Raft node tests
-- [ ] Implement daemon entry point
-- [ ] Implement CLI entry point
-- [ ] Integrate Raft with WAL
-- [ ] Integrate consensus with state machine
-- [ ] Implement network communication
-- [ ] Build multi-node cluster functionality
-- [ ] Add distributed failure testing
-- [ ] Verify recovery and fault tolerance
-
-📊 Project Status
-
-Active Development
-
-Svarga Mesh Core is an evolving distributed systems implementation.
-
-Current development focuses on building independently testable core modules before progressing toward full system integration.
-
-Implementation claims and project capabilities are documented according to verified repository state.
-
-🎯 Long-Term Direction
-
-The long-term engineering direction includes:
-
-- Distributed consensus
-- Persistent state recovery
-- Multi-node coordination
-- Replicated state machines
-- Fault-tolerant execution
-- Reliable distributed infrastructure
+**Repository:** https://github.com/kunalnios44-ctrl/svarga-mesh-core  
+**Proof:** https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/PROOF_OF_WORK.md
 
 ---
 
-<div align="center">⚡ SVARGA MESH CORE
-
-Engineering Reliable Distributed Systems
-
-Built with Go. Driven by Engineering.
-
-</div>
 Enterprise Platform Mesh is an open-source platform engineering project focused on integrating cloud infrastructure, Kubernetes runtime controls, security enforcement, CI/CD automation, observability and operational resilience.
 
 The project brings together:
