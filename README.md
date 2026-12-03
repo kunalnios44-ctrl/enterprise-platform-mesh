@@ -5,9 +5,9 @@
 
 <p align="center">
   <img
-    src="https://capsule-render.vercel.app/api?type=rect&height=230&color=0:020617,35:123B65,70:075985,100:0891B2&text=ENTERPRISE%20PLATFORM%20MESH&fontSize=36&fontColor=FFFFFF&fontAlignY=40&desc=CLOUD%20PLATFORM%20ENGINEERING%20%7C%20DEVSECOPS%20%7C%20ZERO%20TRUST&descAlignY=63&descSize=13&animation=fadeIn"
+    src="https://raw.githubusercontent.com/kunalnios44-ctrl/svarga-mesh-core/main/assets/svarga-mesh-banner.svg"
     width="100%"
-    alt="Enterprise Platform Mesh engineering banner"
+    alt="Svarga Mesh Core — Go distributed systems engineering banner"
   />
 </p>
 
