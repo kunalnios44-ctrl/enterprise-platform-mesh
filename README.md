@@ -5,9 +5,9 @@
 
 <p align="center">
   <img
-    src="https://raw.githubusercontent.com/kunalnios44-ctrl/svarga-mesh-core/main/assets/svarga-mesh-banner.svg"
+    src="./assets/enterprise-platform-mesh-banner.svg"
     width="100%"
-    alt="Svarga Mesh Core — Go distributed systems engineering banner"
+    alt="Original Enterprise Platform Mesh cloud platform engineering banner"
   />
 </p>
 
