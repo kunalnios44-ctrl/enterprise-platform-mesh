@@ -69,6 +69,21 @@
 
 ## 01. Svarga Mesh Core — Verified Proof of Work
 
+### 3 December 2026 — Completed engineering checkpoint
+
+Today's completed Svarga Mesh Core work is recorded separately from the Enterprise Platform Mesh implementation. The following items are supported by the repository's source, test history and CI evidence:
+
+- **Consensus metadata persistence tests:** verified metadata save/load, overwrite behaviour and rejection of an empty storage path.
+- **Consensus term progression test:** added coverage for repeated election-term increments.
+- **Lease lifecycle tests:** added transition coverage for the lease lifecycle.
+- **Core hardening and formatting:** completed the recorded lease-test formatting/CI correction and core-primitive hardening checkpoint.
+- **Automated verification:** GitHub Actions **Verify run #69** completed successfully for the 3 December revision. The workflow checks tracked Go formatting, `go vet`, standard tests, race-enabled tests and `go build`.
+
+**Today's source evidence:** [metadata-store tests](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/internal/consensus/meta_store_test.go) · [consensus term test commit](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/8e94378950a305ea84ece609661bfd26dd32ff5a) · [metadata test commit](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/02feabfa608bfb093599a1045ed1439552f7a217) · [lease lifecycle test commit](https://github.com/kunalnios44-ctrl/svarga-mesh-core/commit/de846a4ef06674dc616a096b83ce4eeaa1278544) · [successful CI run #69](https://github.com/kunalnios44-ctrl/svarga-mesh-core/actions/runs/47062426531).
+
+This checkpoint documents completed tests and verification only. It does not claim that Svarga Mesh Core is a complete Raft cluster or production-ready distributed system.
+
+
 [![Svarga Mesh Core](https://img.shields.io/badge/Svarga%20Mesh%20Core-Go%201.26%2B-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://github.com/kunalnios44-ctrl/svarga-mesh-core)
 [![Verification](https://img.shields.io/github/actions/workflow/status/kunalnios44-ctrl/svarga-mesh-core/verify.yml?branch=main&style=for-the-badge&label=verification)](https://github.com/kunalnios44-ctrl/svarga-mesh-core/actions/workflows/verify.yml)
 [![Proof of Work](https://img.shields.io/badge/Proof%20of%20Work-Inspect-6f42c1?style=for-the-badge)](https://github.com/kunalnios44-ctrl/svarga-mesh-core/blob/main/docs/PROOF_OF_WORK.md)
