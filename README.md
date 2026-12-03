@@ -337,27 +337,10 @@ Enterprise Platform Mesh is an actively developed engineering project. Its imple
 | Resilience | Backup and recovery verification |
 | Application Security | FastAPI Payment Core |
 
-## 12. Project & Contact
+---
 
 <p align="center">
-  <a href="https://github.com/kunalnios44-ctrl/enterprise-platform-mesh">
-    <img src="https://img.shields.io/badge/EXPLORE-PROJECT-2563EB?style=for-the-badge&logo=github&logoColor=white" alt="Explore project">
-  </a>
-  <a href="https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions">
-    <img src="https://img.shields.io/badge/VIEW-LIVE%20CI%2FCD-16A34A?style=for-the-badge&logo=githubactions&logoColor=white" alt="View CI CD">
-  </a>
-</p>
-
-<p align="center">
-  <strong>Kunal Kashyap</strong>
+  <a href="https://github.com/kunalnios44-ctrl">🔗 GitHub Profile: kunalnios44-ctrl</a>
   <br>
-  Cloud Infrastructure • Platform Engineering • DevSecOps
-  <br><br>
-  <a href="https://github.com/kunalnios44-ctrl">GitHub Profile</a>
-  <br>
-  <a href="mailto:kunalnios44@gmail.com">kunalnios44@gmail.com</a>
-</p>
-
-<p align="center">
-  <sub>Built through practical engineering, implementation, testing and continuous verification.</sub>
+  <a href="mailto:kunalnios44@gmail.com">✉️ Email: kunalnios44@gmail.com</a>
 </p>
