@@ -68,7 +68,7 @@ SLO + Backup + Disaster Recovery verification
 
 ## Docker vs Kubernetes — visual walkthrough
 
-[▶ Watch the Docker vs Kubernetes architecture video](assets/VID_20261206_131259.mp4)
+<p align="center">\n  <video src="https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/raw/refs/heads/main/assets/VID_20261206_131259.mp4" controls width="100%" preload="metadata"></video>\n</p>
 
 The walkthrough compares the two roles:
 
