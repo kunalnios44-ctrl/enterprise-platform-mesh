@@ -1,26 +1,38 @@
-# ADR-001: Guardrail Input and Exit-Code Contract
+# ADR-001: A Stable Exit-Code Contract for Guardrail Commands
 
 - **Status:** Accepted
-- **Scope:** Command-line guardrail checks that consume JSON input.
+- **Decision area:** CLI behaviour, CI integration and operator feedback
 
 ## Context
 
-A CI job needs to know whether a check passed, found a policy violation, or could not evaluate the supplied data. Treating all three cases as the same failure makes automation difficult to diagnose and can hide malformed input behind an ordinary policy result.
+A guardrail is useful only when both a person and an automation system can understand its result. A single non-zero exit code does not tell a pipeline whether a policy was correctly evaluated and rejected, or whether the evaluator could not safely read its input. Retrying a malformed configuration as if it were a policy violation is misleading; treating a real policy violation as a runtime fault is equally unhelpful.
+
+The repository contains independent Go and Python checks. They need a small shared contract without requiring a shared runtime or framework.
 
 ## Decision
 
-Guardrail commands use one exit-code contract:
+Use three meanings consistently wherever a command implements this contract:
 
-- `0` — the input was valid and the requested check passed.
-- `1` — the input was valid, but it violated a policy or readiness rule.
-- `2` — the check could not be evaluated because the input was missing, malformed, out of bounds, or otherwise unusable.
+- **0 — pass:** input was accepted and the evaluated rules found no violation.
+- **1 — policy rejection:** input was structurally valid, evaluation completed, and one or more rules were not met.
+- **2 — evaluation error:** input was absent, malformed, oversized, had invalid types, or the command could not complete its evaluation.
 
-JSON-consuming checks reject input larger than 1 MiB. Validators check required fields and types explicitly; in Python, booleans are not accepted where an integer is required.
+Commands must write actionable diagnostics to stderr and reserve stdout for concise success output or machine-consumable output where applicable. JSON tools must validate their input before evaluating policy. The existing 1 MiB input bound is retained where implemented; it is not silently assumed for tools that do not currently enforce it.
 
-## Repository evidence and boundary
+## Alternatives considered
 
-`dr-backup/dr_verifier.py` implements the 1 MiB limit, validates the report fields and types, and returns the three outcomes above. This ADR defines the contract for other guardrails too; it does not claim every script already implements it.
+- **One generic non-zero code:** rejected because CI cannot reliably distinguish a policy block from a broken check.
+- **Exceptions/stack traces as the interface:** rejected because callers would need language-specific parsing and messages would be unstable.
+- **A shared external policy framework:** rejected for the current repository because the checks are intentionally small, standalone tools.
 
-## Consequences
+## Consequences and trade-offs
 
-CI can distinguish a failed policy from a broken input or execution. Each additional guardrail must preserve these meanings and test its own boundary cases.
+The contract makes shell pipelines and CI conditions predictable. It requires tests for all three outcomes and disciplined handling of errors. A caller must not interpret exit 2 as permission to bypass a guardrail. The contract does not make different policy domains identical; each domain still owns its rules and messages.
+
+## Repository evidence and verification
+
+The Go configuration guardrail in `platform-guardrail/main.go` returns 0, 1 or 2. Python evaluators including `security/policy-gate.py`, `infra/plan_guardrail.py`, `dr-backup/dr_verifier.py`, `observability/slo_guardrail.py` and `platform/rollout_guardrail.py` use the same broad convention. Their tests should cover pass, policy rejection, malformed input and boundary values.
+
+## Revisit when
+
+A machine-readable result format, multi-check aggregation or a new caller requires additional states. Any extension must preserve the existing meanings and document migration before changing callers.

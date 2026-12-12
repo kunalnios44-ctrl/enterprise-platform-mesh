@@ -1,14 +1,36 @@
-# ADR-015: Strict Configuration Schemas and Drift Prevention
+# ADR-015: Validate Configuration Strictly and Make Defaults Visible
+
+- **Status:** Accepted
+- **Decision area:** Configuration contracts and drift
 
 ## Context
-Unvalidated configuration changes or gradual drift between declared intent and active environment state can cause subtle failures that are hard to diagnose late in a release cycle.
+
+Configuration is executable behaviour. A missing field, unexpected type or silently accepted unknown key can change a deployment or policy decision without a clear review signal. Implicit defaults are particularly risky when different environments interpret the same file differently.
 
 ## Decision
-1. Validate configuration and guardrail payloads against explicit required fields, types, and value ranges before running checks.
-2. Treat unexpected or malformed inputs as runtime/validation errors (`exit 2`) rather than silently guessing defaults.
-3. Keep infrastructure, observability, rollout, and security rules aligned with documented baselines and automated tests.
 
-## Consequences
-- Configuration mistakes fail early with clear diagnostics.
-- Environment behavior stays closer to intended baselines across changes.
-- 
+Define required configuration fields and accepted types explicitly. Validate before evaluating policy or starting an operation. Reject unknown fields where strict decoding is supported and reject missing/null required values rather than guessing. Numeric fields must have documented ranges; string values must be normalized only where that normalization is part of the contract.
+
+Defaults must be visible in code or configuration documentation and must be safe for the component's context. Do not use a permissive fallback to convert invalid production configuration into a successful check. Keep examples and tests aligned with the schema.
+
+## Alternatives considered
+
+- **Ignore unknown fields:** rejected for security-sensitive configuration because misspellings can be silently ignored.
+- **Fill every missing field with a default:** rejected because absence may indicate an incomplete or unsafe configuration.
+- **Validate only in production:** rejected because errors should be caught during development and CI.
+
+## Consequences and trade-offs
+
+Strict schemas make changes safer and diagnostics clearer, but require deliberate schema evolution. New fields may require coordinated updates to code, fixtures and documentation. A strict parser does not prevent runtime drift between declared and deployed state; that requires an external comparison.
+
+## Repository evidence and boundary
+
+`platform-guardrail/main.go` uses strict JSON decoding, rejects unknown fields and requires non-null fields. Python guardrails validate required keys and types in their own payloads. Terraform and Kubernetes configuration are versioned in the repository. These checks do not continuously compare live environments with Git.
+
+## Verification
+
+Test missing, null, unknown, wrongly typed and out-of-range values. Validate representative configuration files in CI. When schema changes, update examples and compatibility notes in the same change.
+
+## Revisit when
+
+A versioned shared schema or generated validation layer is introduced. Define migration and deprecation periods before changing consumers.
