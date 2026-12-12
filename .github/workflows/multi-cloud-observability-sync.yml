@@ -1,4 +1,4 @@
-name: Global Multi-Cloud Infra & Observability Sync
+name: Multi-Cloud Infrastructure & Observability Readiness
 
 on:
   push:
@@ -6,11 +6,19 @@ on:
       - main
     paths:
       - ".github/workflows/multi-cloud-observability-sync.yml"
+      - "infra/**"
+      - "observability/**"
+      - "platform/**"
+      - "deploy/**"
   pull_request:
     branches:
       - main
     paths:
       - ".github/workflows/multi-cloud-observability-sync.yml"
+      - "infra/**"
+      - "observability/**"
+      - "platform/**"
+      - "deploy/**"
 
 permissions:
   contents: read
@@ -21,8 +29,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  infra-observability-sync:
-    name: Multi-Cloud Infra & Observability Gate
+  infra-observability-readiness:
+    name: Infrastructure & Observability Readiness Checks
     runs-on: ubuntu-latest
 
     steps:
@@ -39,10 +47,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 --version
-          if [ -d "platform" ] && find platform -maxdepth 4 -type f -name "*.py" | grep -q .; then
-            python3 -m py_compile $(find platform -maxdepth 4 -type f -name "*.py")
+          if [ -d "platform" ] && find platform -maxdepth 4 -type f -name "*.py" -print -quit | grep -q .; then
+            mapfile -d '' python_files < <(find platform -maxdepth 4 -type f -name "*.py" -print0)
+            python3 -m py_compile "${python_files[@]}"
           fi
-          echo "Python platform check clean"
+          echo "Platform Python syntax check completed"
 
       - name: Install and verify Terraform CLI
         shell: bash
@@ -54,14 +63,14 @@ jobs:
           mv /tmp/tf_bin/terraform /usr/local/bin/terraform
           chmod +x /usr/local/bin/terraform
           terraform version
-          if [ -d "infra" ] && find infra -maxdepth 4 -type f -name "*.tf" | grep -q .; then
+          if [ -d "infra" ] && find infra -maxdepth 4 -type f -name "*.tf" -print -quit | grep -q .; then
             terraform -chdir=infra fmt -check -recursive
             terraform -chdir=infra init -backend=false -input=false -no-color
             terraform -chdir=infra validate -no-color
           fi
-          echo "Terraform multi-cloud check clean"
+          echo "Terraform validation step completed"
 
-      - name: Verify multi-cloud and observability layout
+      - name: Report infrastructure and observability layout readiness
         shell: bash
         run: |
           set -euo pipefail
@@ -69,8 +78,7 @@ jobs:
             if [ -d "$dir_name" ]; then
               echo "Directory present: $dir_name"
             else
-              echo "Directory pending or optional in current layout: $dir_name"
+              echo "Directory not present: $dir_name"
             fi
           done
-          echo "Multi-cloud and observability sync gate clean"
-          
+          echo "Layout readiness check completed; this job does not perform cloud synchronization"

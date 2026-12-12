@@ -6,11 +6,29 @@ on:
       - main
     paths:
       - ".github/workflows/ci-zero-trust-gate.yml"
+      - "platform/**"
+      - "platform-guardrail/**"
+      - "security/**"
+      - "infra/**"
+      - "deploy/**"
+      - "apps/**"
+      - "internal/**"
+      - "bpf/**"
+      - "cmd/**"
   pull_request:
     branches:
       - main
     paths:
       - ".github/workflows/ci-zero-trust-gate.yml"
+      - "platform/**"
+      - "platform-guardrail/**"
+      - "security/**"
+      - "infra/**"
+      - "deploy/**"
+      - "apps/**"
+      - "internal/**"
+      - "bpf/**"
+      - "cmd/**"
 
 permissions:
   contents: read
@@ -39,10 +57,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 --version
-          if [ -d "platform" ] && find platform -maxdepth 4 -type f -name "*.py" | grep -q .; then
-            python3 -m py_compile $(find platform -maxdepth 4 -type f -name "*.py")
+          if [ -d "platform" ] && find platform -maxdepth 4 -type f -name "*.py" -print -quit | grep -q .; then
+            mapfile -d '' python_files < <(find platform -maxdepth 4 -type f -name "*.py" -print0)
+            python3 -m py_compile "${python_files[@]}"
           fi
-          echo "Python check clean"
+          echo "Python syntax check passed"
 
       - name: Install and verify Terraform CLI
         shell: bash
@@ -54,12 +73,12 @@ jobs:
           mv /tmp/tf_bin/terraform /usr/local/bin/terraform
           chmod +x /usr/local/bin/terraform
           terraform version
-          if [ -d "infra" ] && find infra -maxdepth 4 -type f -name "*.tf" | grep -q .; then
+          if [ -d "infra" ] && find infra -maxdepth 4 -type f -name "*.tf" -print -quit | grep -q .; then
             terraform -chdir=infra fmt -check -recursive
             terraform -chdir=infra init -backend=false -input=false -no-color
             terraform -chdir=infra validate -no-color
           fi
-          echo "Terraform check clean"
+          echo "Terraform validation step completed"
 
       - name: Install and verify Helm charts
         shell: bash
@@ -71,32 +90,31 @@ jobs:
             chart_dir="$(dirname "$chart_file")"
             helm lint "$chart_dir"
           done < <(find . -maxdepth 4 -type f -name "Chart.yaml" -print0)
-          echo "Helm check clean"
+          echo "Helm chart lint completed"
 
       - name: Run Semgrep static analysis
         shell: bash
         run: |
           set -euo pipefail
           python3 -m pip install --quiet semgrep
-          semgrep --config p/ci --error || semgrep --config p/ci
-          echo "Semgrep check clean"
+          semgrep --config p/ci --error
+          echo "Semgrep static analysis passed"
 
       - name: Run Trivy filesystem security scan
         shell: bash
         run: |
           set -euo pipefail
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
-          trivy fs --ignore-unfixed --severity HIGH,CRITICAL --exit-code 0 .
-          echo "Trivy check clean"
+          trivy fs --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 .
+          echo "Trivy filesystem scan passed"
 
       - name: Verify OIDC and IAM/RBAC readiness
         shell: bash
         run: |
           set -euo pipefail
           if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]; then
-            echo "OIDC keyless token endpoint ready"
+            echo "OIDC token request context available"
           else
             echo "OIDC token request variables absent in current trigger context"
           fi
-          echo "Zero-Trust gate completed cleanly"
-          
+          echo "Zero-Trust readiness checks completed"

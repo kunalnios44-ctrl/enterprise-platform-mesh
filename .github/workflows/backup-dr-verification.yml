@@ -1,4 +1,4 @@
-name: Global Backup, Snapshot & Disaster Recovery Verification
+name: Backup, Snapshot & Disaster Recovery Readiness
 
 on:
   push:
@@ -6,11 +6,19 @@ on:
       - main
     paths:
       - ".github/workflows/backup-dr-verification.yml"
+      - "dr-backup/**"
+      - "docs/**"
+      - "infra/**"
+      - "platform/**"
   pull_request:
     branches:
       - main
     paths:
       - ".github/workflows/backup-dr-verification.yml"
+      - "dr-backup/**"
+      - "docs/**"
+      - "infra/**"
+      - "platform/**"
 
 permissions:
   contents: read
@@ -21,8 +29,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backup-dr-verification:
-    name: Backup, Snapshot & DR Gate
+  backup-dr-readiness:
+    name: Backup, Snapshot & DR Readiness Checks
     runs-on: ubuntu-latest
 
     steps:
@@ -34,26 +42,26 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify Python backup and recovery scripts if present
+      - name: Check Python syntax for platform scripts
         shell: bash
         run: |
           set -euo pipefail
           python3 --version
-          if [ -d "platform" ] && find platform -maxdepth 4 -type f -name "*.py" | grep -q .; then
-            python3 -m py_compile $(find platform -maxdepth 4 -type f -name "*.py")
+          if [ -d "platform" ] && find platform -maxdepth 4 -type f -name "*.py" -print -quit | grep -q .; then
+            mapfile -d '' python_files < <(find platform -maxdepth 4 -type f -name "*.py" -print0)
+            python3 -m py_compile "${python_files[@]}"
           fi
-          echo "Python backup and DR check clean"
+          echo "Platform Python syntax check passed"
 
-      - name: Verify backup, snapshot and DR readiness layout
+      - name: Report backup, snapshot and DR layout readiness
         shell: bash
         run: |
           set -euo pipefail
-          for dir_name in docs infra platform; do
+          for dir_name in docs infra platform dr-backup; do
             if [ -d "$dir_name" ]; then
-              echo "Directory verified: $dir_name"
+              echo "Directory present: $dir_name"
             else
-              echo "Directory pending or optional in current layout: $dir_name"
+              echo "Directory not present: $dir_name"
             fi
           done
-          echo "Backup, snapshot and disaster recovery verification gate clean"
-          
+          echo "Layout readiness check completed; this job does not execute a backup restore drill"
