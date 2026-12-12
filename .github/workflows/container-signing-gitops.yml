@@ -1,0 +1,85 @@
+name: Container & GitOps Tooling Readiness
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tooling-readiness:
+    name: Container & GitOps Tooling Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Python for GitOps and platform checks
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Run Python automation syntax check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version
+          if [ -d "platform" ] && find platform -maxdepth 4 -type f -name "*.py" -print -quit | grep -q .; then
+            mapfile -d '' python_files < <(find platform -maxdepth 4 -type f -name "*.py" -print0)
+            python3 -m py_compile "${python_files[@]}"
+          fi
+          echo "Python automation syntax check passed"
+
+      - name: Install Helm and lint charts
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+          helm version
+          while IFS= read -r -d '' chart_file; do
+            chart_dir="$(dirname "$chart_file")"
+            helm lint "$chart_dir"
+          done < <(find . -maxdepth 4 -type f -name "Chart.yaml" -print0)
+          echo "Helm chart lint completed"
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Check Docker build context and Dockerfile if present
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker --version
+          docker buildx version
+          if [ -f "Dockerfile" ]; then
+            docker build --check .
+          else
+            echo "No root Dockerfile; Buildx tooling availability checked only"
+          fi
+
+      - name: Install and verify Cosign CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          COSIGN_VERSION="v2.4.1"
+          curl -fsSL "https://github.com/sigstore/cosign/releases/download/${COSIGN_VERSION}/cosign-linux-amd64" -o /usr/local/bin/cosign
+          chmod +x /usr/local/bin/cosign
+          cosign version
+          echo "Cosign CLI installed; no image signing is performed by this workflow"
+
+      - name: Report OIDC delivery readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]; then
+            echo "OIDC token request context available"
+          else
+            echo "OIDC token request variables absent in current trigger context"
+          fi
+          echo "Container and GitOps tooling readiness checks completed; image signing and deployment are not performed"
