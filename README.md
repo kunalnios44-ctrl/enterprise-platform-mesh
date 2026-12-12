@@ -164,10 +164,15 @@ The repository contains six workflow definitions. They have different trigger sc
 - The auxiliary Backup/DR and Container/GitOps workflows are readiness checks. They do not execute a full restore drill, deploy a cluster or sign and publish an image.
 - The Zero-Trust workflow is intentionally strict: Semgrep or Trivy findings can fail the run. A failed security gate should be investigated, not described as a pass.
 
-**Latest recorded evidence checked on 12 December 2026:** the Main CI run for commit \`5562e04\` completed successfully. The earlier Zero-Trust run for commit \`d411fb6\` failed at Semgrep with 17 blocking findings. These are separate runs and should not be conflated.
+**Latest workflow evidence checked on 12 December 2026:** the latest Main CI run for commit `7deef3f` completed successfully. Its build job completed the Go setup, eBPF check, Go test/vet/build, Terraform checks and Kubernetes manifest-presence check. This confirms the configured Main CI steps passed for that run; it does not prove a live cluster deployment.
 
-- [Main CI run — 12 December 2026](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/48948887912)
-- [Zero-Trust run — Semgrep findings](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/48948576321)
+The Payment Core DevSecOps run for the same commit failed during the automated pytest step. Bandit, pip-audit, Docker build and container smoke-check steps were skipped because the test step failed. Treat this as an outstanding test failure, not a successful security or runtime verification.
+
+The separately dispatched Zero-Trust run for commit `d411fb6` also failed at Semgrep with 17 blocking findings. These workflow results are independent and must not be conflated.
+
+- [Latest Main CI — success, commit `7deef3f`](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/48950632280)
+- [Payment Core DevSecOps — pytest failure, commit `7deef3f`](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/48950632251)
+- [Zero-Trust Gate — Semgrep findings](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/48948576321)
 - [All workflow runs](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions)
 
 ## Technology stack
