@@ -6,60 +6,68 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v6
+      - name: Set up Go
+        uses: actions/setup-go@v6
         with:
-          go-version: "1.22"
-          cache: false
+          go-version: "1.23"
+          cache: true
+          cache-dependency-path: platform-guardrail/go.mod
 
-      - uses: hashicorp/setup-terraform@v3
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.8.0"
 
       - name: Compile eBPF if present
+        shell: bash
         run: |
+          set -euo pipefail
           if [ -f "bpf/chaos_tc.c" ]; then
             sudo apt-get update
             sudo apt-get install -y clang llvm libbpf-dev linux-headers-$(uname -r)
-            clang -O2 -g -target bpf -I/usr/include/$(uname -m)-linux-gnu -c bpf/chaos_tc.c -o bpf/chaos_tc.o
+            clang -O2 -g -target bpf -I/usr/include/$(uname -m)-linux-gnu -c bpf/chaos_tc.c -o /tmp/chaos_tc.o
+            test -s /tmp/chaos_tc.o
+            echo "eBPF object compiled successfully"
           else
-            echo "No bpf/chaos_tc.c found, skipping eBPF build."
+            echo "No bpf/chaos_tc.c found; eBPF compilation skipped."
           fi
 
-      - name: Test and build Go if present
+      - name: Test, vet and build Go platform guardrail
+        working-directory: platform-guardrail
+        shell: bash
         run: |
-          if [ -f "go.mod" ]; then
-            go mod tidy
-            go vet ./...
-            go test -race ./...
-            if [ -d "cmd/agent" ]; then
-              mkdir -p bin
-              CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bin/chaos-agent ./cmd/agent
-            fi
-          else
-            echo "No go.mod found, skipping Go build."
-          fi
+          set -euo pipefail
+          go version
+          go test -race ./...
+          go vet ./...
+          go build ./...
 
-      - name: Check Terraform if present
+      - name: Check Terraform
+        shell: bash
         run: |
-          if [ -d "deploy/terraform" ]; then
-            terraform -chdir=deploy/terraform fmt -check -recursive
-            terraform -chdir=deploy/terraform init -backend=false
-            terraform -chdir=deploy/terraform validate
-          else
-            echo "No deploy/terraform found, skipping Terraform check."
-          fi
+          set -euo pipefail
+          terraform -chdir=deploy/terraform fmt -check -recursive
+          terraform -chdir=deploy/terraform init -backend=false -input=false
+          terraform -chdir=deploy/terraform validate -no-color
 
-      - name: Check Kubernetes YAML if present
+      - name: Check Kubernetes manifest presence
+        shell: bash
         run: |
-          if [ -f "deploy/k8s-guardrail.yaml" ]; then
-            echo "Kubernetes manifest found."
-          else
-            echo "No deploy/k8s-guardrail.yaml found, skipping K8s check."
-          fi
+          set -euo pipefail
+          test -s deploy/k8s-guardrail.yaml
+          echo "Kubernetes guardrail manifest exists and is non-empty"
