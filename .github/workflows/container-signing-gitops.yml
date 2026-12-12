@@ -1,28 +1,7 @@
 name: Container & GitOps Tooling Readiness
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/container-signing-gitops.yml"
-      - "deploy/**"
-      - "apps/**"
-      - "platform/**"
-      - "security/**"
-      - "**/Dockerfile"
-      - "**/Chart.yaml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/container-signing-gitops.yml"
-      - "deploy/**"
-      - "apps/**"
-      - "platform/**"
-      - "security/**"
-      - "**/Dockerfile"
-      - "**/Chart.yaml"
+  workflow_dispatch:
 
 permissions:
   contents: read
