@@ -1,250 +1,137 @@
-<p align="center">
-  <img src="./assets/enterprise-platform-mesh-banner.svg" width="100%" alt="Enterprise Platform Mesh — infrastructure and platform engineering" />
-</p>
+# Enterprise Platform Mesh
 
-<h1 align="center">Enterprise Platform Mesh</h1>
+**Platform engineering · Cloud infrastructure · DevSecOps · Reliability**
 
-<p align="center">
-  <strong>Platform Engineering · Cloud Infrastructure · DevSecOps · Reliability Engineering</strong>
-</p>
+[![Main CI](https://img.shields.io/github/actions/workflow/status/kunalnios44-ctrl/enterprise-platform-mesh/verify.yml?branch=main&label=main%20CI)](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/workflows/verify.yml)
+[![Last commit](https://img.shields.io/github/last-commit/kunalnios44-ctrl/enterprise-platform-mesh)](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/commits/main)
+[![Repository size](https://img.shields.io/github/repo-size/kunalnios44-ctrl/enterprise-platform-mesh)](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh)
 
-<p align="center">
-  <a href="https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/workflows/verify.yml"><img src="https://img.shields.io/github/actions/workflow/status/kunalnios44-ctrl/enterprise-platform-mesh/verify.yml?branch=main&label=Main%20CI&logo=githubactions&logoColor=white" alt="Main CI status" /></a>
-  <a href="https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/commits/main"><img src="https://img.shields.io/github/last-commit/kunalnios44-ctrl/enterprise-platform-mesh?label=Last%20commit" alt="Last commit" /></a>
-  <a href="https://github.com/kunalnios44-ctrl/enterprise-platform-mesh"><img src="https://img.shields.io/github/repo-size/kunalnios44-ctrl/enterprise-platform-mesh?label=Repository%20size" alt="Repository size" /></a>
-  <a href="https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-see%20repository-lightgrey" alt="License information" /></a>
-</p>
+Enterprise Platform Mesh is an engineering portfolio repository containing independent platform guardrails, infrastructure checks, security policy examples, delivery configuration, observability rules and a small FastAPI application. The components are kept inspectable so a reviewer can follow their inputs, validation logic, tests and CI configuration.
 
-<p align="center">
-  <a href="#project-overview">Overview</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#engineering-domains">Engineering domains</a> ·
-  <a href="#verification-and-ci">Verification</a> ·
-  <a href="#repository-map">Repository map</a> ·
-  <a href="#engineering-decisions">ADRs</a>
-</p>
+This is a collection of working examples and configuration—not a single deployed platform product.
 
----
+## What is implemented
 
-## Project overview
-
-**Enterprise Platform Mesh** is a hands-on platform-engineering repository. It brings together small, inspectable implementations for platform guardrails, infrastructure policy checks, Kubernetes delivery configuration, application security, observability and disaster-recovery readiness.
-
-The project is organized around a practical engineering question:
-
-> How can a platform make unsafe changes easier to detect, operational behaviour easier to inspect, and delivery decisions easier to verify?
-
-Rather than presenting a single deployable product, the repository groups related engineering components, tests, configuration and CI workflows into one portfolio project. Each domain can be reviewed directly from its source.
-
-### At a glance
-
-| Area | What is in the repository |
+| Area | Repository implementation |
 |---|---|
-| Platform engineering | Go guardrail component, platform catalog metadata, Helm chart and rollout policies |
-| Infrastructure | Terraform environments and reusable modules, plus a plan-policy checker |
-| Security | JSON policy gate, Kubernetes security policies, OIDC/RBAC guardrail configuration |
-| Workload example | FastAPI Payment Core with API-key authentication, IBAN validation and idempotency |
-| Reliability | SLO policy checker, backup/DR report verifier and related tests |
+| Platform guardrails | Go configuration validator and Python rollout policy checker |
+| Infrastructure | Terraform configuration and a Terraform-plan JSON policy checker |
+| Security | JSON evidence policy gate, Kubernetes/Kyverno policy configuration and security workflow |
+| Application | FastAPI Payment Core example with API-key authentication, IBAN checksum validation, amount limits and SQLite-backed idempotency |
+| Reliability | SLO policy evaluator and backup/DR report verifier |
 | Observability | OpenTelemetry Collector, Prometheus rules and Grafana provisioning |
-| Delivery | GitHub Actions workflows for repository and workload verification |
+| Delivery | Helm chart, Kubernetes manifests, GitOps configuration and GitHub Actions workflows |
 
 ## Architecture
 
-The repository separates concerns into five cooperating engineering areas.
+The repository keeps policy tools separate from the systems they evaluate.
 
-| Layer | Responsibility | Main locations |
-|---|---|---|
-| Source and delivery | Validate changes and run repository/workload checks | \`.github/workflows/\` |
-| Policy and platform controls | Evaluate policy inputs, rollout constraints and access guardrails | \`platform/\`, \`platform-guardrail/\`, \`security/\` |
-| Infrastructure and workloads | Keep infrastructure definitions and workload configuration reviewable | \`infra/\`, \`deploy/\`, \`apps/\` |
-| Telemetry and reliability | Define metrics, alerts, SLO checks and recovery-report validation | \`observability/\`, \`dr-backup/\` |
-| Engineering knowledge | Record architecture decisions, operational guidance and repository conventions | \`docs/\` |
-
-### Change-to-operations flow
-
-\`\`\`mermaid
+~~~mermaid
 flowchart TD
-    A[Code or configuration change] --> B[GitHub Actions]
-    B --> C[Build, test and static checks]
-    C --> D[Policy and security evaluation]
-    D --> E[Infrastructure and workload configuration]
-    E --> F[Telemetry and SLO evaluation]
-    F --> G[Backup and recovery readiness review]
-    G --> H[Review logs, evidence and engineering decisions]
-\`\`\`
+    A[Source and configuration changes] --> B[GitHub Actions]
+    B --> C[Build, tests and static checks]
+    C --> D[Policy evaluators]
+    D --> E[Check results and logs]
+    E --> F[Engineering review]
 
-This is the repository's engineering model. It does not imply that cloud infrastructure is currently provisioned or that a production cluster is running.
+    G[Terraform / Kubernetes / Helm / GitOps configuration] -.-> H[External infrastructure]
+    I[OpenTelemetry / Prometheus / Grafana configuration] -.-> J[External telemetry services]
+    K[Payment Core example] --> L[Application tests and container checks]
+~~~
 
-## Engineering domains
+The diagram describes the repository's review and configuration boundaries. It does not imply that the external infrastructure or telemetry services are provisioned, or that every component is connected at runtime.
 
-### 1. Platform engineering and guardrails
+### Main components
 
-- Go-based component in \`platform-guardrail/\`.
-- Platform catalog metadata and a platform-gateway Helm chart under \`platform/\`.
-- GitOps application and environment-promotion configuration.
-- A rollout guardrail script and its test module.
+- **Go platform configuration guardrail** — validates a bounded JSON configuration, including environment, region, replica and selected operational settings.
+- **Rollout guardrail** — checks rollout input such as namespace, replicas and canary percentage.
+- **Infrastructure plan guardrail** — evaluates a supplied Terraform-plan-shaped JSON document for selected risky changes.
+- **Security policy gate** — evaluates supplied evidence for controls such as OIDC, least privilege, scanner findings and image-signature metadata.
+- **Backup/DR verifier** — validates a supplied report's status, age, checksum and restore-test field. It does not create backups or run a restore.
+- **SLO guardrail** — evaluates supplied availability, latency and error-budget values. It does not collect production telemetry.
+- **Payment Core** — a separate FastAPI demonstration workload; it is not a production payment processor.
 
-The focus is on making platform constraints explicit and keeping policy logic reviewable.
+For implementation details and boundaries, see the [architecture overview](docs/architecture-overview.md).
 
-### 2. Infrastructure as Code
+## CI and verification
 
-- Terraform environments for development, staging and production.
-- Reusable baseline and multi-cloud Kubernetes modules.
-- An infrastructure-plan policy checker in \`infra/plan_guardrail.py\`.
-- Tests covering safe plans and policy violations.
+Workflow definitions live in [the workflows directory](.github/workflows/). Their configured triggers and checks are:
 
-The Terraform files describe infrastructure configuration. They are not evidence that the resources have been deployed to live cloud accounts.
-
-### 3. Security and Zero Trust
-
-- JSON policy evaluation in \`security/policy-gate.py\`.
-- Kubernetes runtime and Kyverno policy configuration.
-- OIDC/RBAC guardrail configuration.
-- Supply-chain attestation policy material.
-- Semgrep and Trivy steps in the manually triggered Zero-Trust workflow.
-
-The policy checker evaluates supplied evidence and configuration. A policy file or CI step alone does not establish that a live identity provider, cluster admission controller or image-signing service is enforcing the policy.
-
-### 4. Payment Core application example
-
-The FastAPI application under \`apps/payment-core/\` is a security-focused engineering prototype. Its implementation includes:
-
-- Required API-key authentication.
-- IBAN structure and ISO-13616 Mod-97 checksum validation.
-- EU-region allowlist enforcement.
-- Bounded EUR payment amounts.
-- Idempotency-key handling backed by SQLite.
-- A health endpoint and an automated test module.
-
-The dedicated Payment Core workflow is configured to run pytest, Bandit, pip-audit, a Docker build and a container health smoke check when its configured application paths change.
-
-**Scope:** this is a demonstration workload, not a production payment processor or regulated financial service.
-
-### 5. Observability and reliability
-
-- OpenTelemetry Collector configuration.
-- Prometheus scrape, alert and recording-rule configuration.
-- Grafana datasource, dashboard and alert provisioning.
-- SLO evaluation for availability, p99 latency and error-budget burn rate.
-- Backup/DR report validation for age, RPO, checksum and restore-test evidence.
-
-These are configuration and policy components in the repository. They do not represent live telemetry, a completed restore drill or measured production SLOs.
-
-## Docker and Kubernetes
-
-The project includes a short visual walkthrough:
-
-**[Watch the Docker vs Kubernetes walkthrough (MP4)](./assets/VID_20261206_131259.mp4)**
-
-| Docker | Kubernetes |
-|---|---|
-| Builds and runs containers | Orchestrates workloads across a cluster |
-| Defines images, containers, networks and volumes | Defines Pods, Deployments, Services and desired state |
-| Focuses on packaging and container execution | Focuses on scheduling, service discovery and workload management |
-
-Docker and Kubernetes solve related but different problems. Kubernetes can use container runtimes other than Docker.
-
-## Verification and CI
-
-The repository contains six workflow definitions. They have different trigger scopes; they are not all intended to run on every commit.
-
-| Workflow | Trigger model | Verification scope |
+| Workflow | Trigger | What it checks |
 |---|---|---|
-| [Main CI](.github/workflows/verify.yml) | Push and pull request to \`main\` | Conditional Go, Terraform and eBPF checks; Kubernetes manifest presence check |
-| [Payment Core DevSecOps](.github/workflows/payment-core-devsecops.yml) | Payment Core paths and workflow changes | pytest, Bandit, pip-audit, Docker build and container health smoke check |
-| [Zero-Trust Gate](.github/workflows/ci-zero-trust-gate.yml) | Manual dispatch | Python syntax, Terraform/Helm checks when applicable, Semgrep and Trivy |
-| [Backup & DR Readiness](.github/workflows/backup-dr-verification.yml) | Manual dispatch | Platform Python syntax and repository layout readiness |
-| [Container & GitOps Readiness](.github/workflows/container-signing-gitops.yml) | Manual dispatch | Helm and Docker tooling checks, Cosign CLI availability |
-| [Multi-Cloud & Observability Readiness](.github/workflows/multi-cloud-observability-sync.yml) | Manual dispatch | Platform Python syntax and Terraform validation when applicable |
+| [Main CI](.github/workflows/verify.yml) | Push and pull request to main | Go tests (race), vet and build; Terraform formatting, initialization and validation; conditional eBPF compilation; Kubernetes manifest presence |
+| [Payment Core DevSecOps](.github/workflows/payment-core-devsecops.yml) | Payment Core changes and its workflow | pytest, Bandit, pip-audit, Docker image build and container health endpoint |
+| [Zero-Trust Gate](.github/workflows/ci-zero-trust-gate.yml) | Manual dispatch | Python syntax, Terraform and Helm checks when applicable, Semgrep and Trivy |
+| [Backup / DR Readiness](.github/workflows/backup-dr-verification.yml) | Manual dispatch | Python syntax and directory-layout presence |
+| [Container / GitOps Readiness](.github/workflows/container-signing-gitops.yml) | Manual dispatch | Python syntax, Helm lint, Docker Buildx and Cosign CLI availability |
+| [Multi-Cloud / Observability Readiness](.github/workflows/multi-cloud-observability-sync.yml) | Manual dispatch | Python syntax, Terraform validation when applicable and directory-layout presence |
 
-### Reading CI results correctly
+### How to interpret these checks
 
-- A green run means the steps actually executed in that run completed successfully; conditional steps may be skipped when their target files are absent.
-- The Main CI workflow's Kubernetes step currently checks for a manifest's presence; it is not a Kubernetes schema or cluster validation.
-- The auxiliary Backup/DR and Container/GitOps workflows are readiness checks. They do not execute a full restore drill, deploy a cluster or sign and publish an image.
-- The Zero-Trust workflow is intentionally strict: Semgrep or Trivy findings can fail the run. A failed security gate should be investigated, not described as a pass.
+- A workflow badge reflects the latest run for that workflow and branch; inspect the run logs for the exact commit and steps.
+- A skipped or conditional step is not a passing test.
+- The Main CI Kubernetes step checks that a manifest exists and is non-empty; it does not validate or deploy a live cluster.
+- The Backup/DR workflow checks repository layout and Python syntax; it does not perform a backup or restore drill.
+- The Container/GitOps workflow checks tooling and configuration; it does not sign an image or deploy an application.
+- The security workflow's scanner steps can fail the run. Findings should be reviewed rather than described as a successful security result.
 
-**Latest workflow evidence checked on 12 December 2026:** the latest Main CI run for commit `7deef3f` completed successfully. Its build job completed the Go setup, eBPF check, Go test/vet/build, Terraform checks and Kubernetes manifest-presence check. This confirms the configured Main CI steps passed for that run; it does not prove a live cluster deployment.
+[View all workflow runs](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions).
 
-The Payment Core DevSecOps run for the same commit failed during the automated pytest step. Bandit, pip-audit, Docker build and container smoke-check steps were skipped because the test step failed. Treat this as an outstanding test failure, not a successful security or runtime verification.
+## Technology
 
-The separately dispatched Zero-Trust run for commit `d411fb6` also failed at Semgrep with 17 blocking findings. These workflow results are independent and must not be conflated.
-
-- [Latest Main CI — success, commit `7deef3f`](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/48950632280)
-- [Payment Core DevSecOps — pytest failure, commit `7deef3f`](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/48950632251)
-- [Zero-Trust Gate — Semgrep findings](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/48948576321)
-- [All workflow runs](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions)
-
-## Technology stack
-
-<p align="center">
-  <img src="https://skillicons.dev/icons?i=go,python,c,linux,docker,kubernetes,terraform,aws,azure,githubactions,prometheus,grafana" alt="Go, Python, C, Linux, Docker, Kubernetes, Terraform, AWS, Azure, GitHub Actions, Prometheus and Grafana" />
-</p>
-
-| Technology | Use in this repository |
-|---|---|
-| Go | Platform guardrail component |
-| Python | Policy evaluators, FastAPI workload and test modules |
-| C / eBPF | Linux Traffic Control source area |
-| Terraform / HCL | Environment and infrastructure module definitions |
-| Docker | Workload container packaging and smoke-check configuration |
-| Kubernetes / Helm | Platform and workload configuration |
-| GitHub Actions | Automated and manually dispatched verification workflows |
-| OpenTelemetry / Prometheus / Grafana | Telemetry and monitoring configuration |
+- **Go** — platform configuration guardrail.
+- **Python** — policy evaluators, automation and FastAPI application.
+- **Terraform / HCL** — infrastructure definitions and validation.
+- **Docker** — application image build and smoke-check configuration.
+- **Kubernetes / Helm / GitOps** — workload and platform delivery configuration.
+- **OpenTelemetry / Prometheus / Grafana** — telemetry and monitoring configuration.
+- **C / eBPF** — Linux Traffic Control source area, with compilation conditional on source-file presence.
 
 ## Repository map
 
-\`\`\`text
+~~~text
 enterprise-platform-mesh/
-├── .github/workflows/       # Six CI and verification workflow definitions
-├── apps/payment-core/      # FastAPI payment prototype and tests
-├── assets/                 # Repository banner and walkthrough media
-├── bpf/                    # eBPF / Traffic Control source
-├── cmd/agent/              # Platform agent command area
-├── deploy/                 # Kubernetes guardrail and helper scripts
-├── docs/                   # Architecture, runbooks and decision records
-├── dr-backup/              # Backup and DR verification code/tests
-├── infra/                  # Terraform environments, modules and policy checks
-├── internal/               # Internal implementation packages
-├── observability/          # OTel, Prometheus, Grafana and SLO guardrails
-├── platform/               # Catalog, Helm chart, GitOps and rollout policy
-├── platform-guardrail/     # Go guardrail component and tests
-├── security/               # Security policy configuration and tests
-└── tools/                  # Engineering utilities
-\`\`\`
+├── .github/workflows/       # CI and manually dispatched verification
+├── apps/payment-core/       # FastAPI example and tests
+├── assets/                  # Banner and walkthrough media
+├── bpf/                     # eBPF / Traffic Control source
+├── cmd/agent/               # Agent command area
+├── deploy/                  # Kubernetes and Terraform deployment config
+├── docs/                    # Architecture, runbooks and decision records
+├── dr-backup/               # Backup / DR report verifier
+├── infra/                   # Infrastructure policy checks and IaC
+├── observability/           # SLO and telemetry configuration
+├── platform/                # Rollout policy, catalog and GitOps config
+├── platform-guardrail/      # Go guardrail and tests
+├── security/                # Security policy gate and tests
+└── tools/                   # Engineering utilities
+~~~
 
-## Engineering decisions
+## Architecture decisions and documentation
 
-The repository has **19 numbered ADR documents** (\`docs/adr-001\` through \`docs/adr-019\`) and an additional architecture decision record under \`docs/adr/\`.
+The repository includes numbered architecture decision records and supporting engineering documentation.
 
-The decisions cover guardrail exit contracts, Zero Trust, disaster recovery and SLO gates, CI evidence, multi-cloud blast radius, deterministic execution, release promotion, telemetry, least privilege, immutable artifacts, canary safety, capacity controls, dependency hygiene, incident response, configuration drift, migrations, environment isolation and IAM/RBAC boundaries.
+- [Architecture overview](docs/architecture-overview.md)
+- [Architecture detail](docs/architecture.md)
+- [Guardrail operations runbook](docs/runbook-guardrail-operations.md)
+- [Repository structure and hygiene](docs/repository-structure-and-hygiene.md)
+- [Documentation and decision records](docs/)
 
-- [Browse all decision records](./docs/)
-- [Architecture overview](./docs/architecture-overview.md)
-- [Architecture detail](./docs/architecture.md)
-- [Guardrail operations runbook](./docs/runbook-guardrail-operations.md)
-- [Repository structure and hygiene](./docs/repository-structure-and-hygiene.md)
+## Suggested review path
 
-## Engineering approach
+1. Start with the [architecture overview](docs/architecture-overview.md).
+2. Read the Go implementation in [platform-guardrail](platform-guardrail/).
+3. Inspect the [security policy gate](security/policy-gate.py).
+4. Review the [infrastructure plan guardrail](infra/plan_guardrail.py).
+5. Read the [SLO guardrail](observability/slo_guardrail.py) and [DR verifier](dr-backup/).
+6. Inspect the [Payment Core example](apps/payment-core/).
+7. Open the workflow YAML and corresponding Actions logs to verify what ran.
 
-**Design → Implement → Test → Verify → Observe → Review**
+## Scope and limitations
 
-The repository is intended to be evaluated through its actual implementation: source files, policy logic, tests, infrastructure definitions, workflow YAML, run logs and architecture decisions.
+This repository demonstrates implementation and verification patterns. Source code, configuration and a successful CI run do not independently prove production deployment, live multi-cloud operation, regulatory compliance, production-scale resilience or a completed disaster-recovery exercise. External cloud accounts, clusters, identity providers and telemetry backends are outside the repository unless explicitly provisioned and evidenced.
 
-Useful starting points:
-
-1. Read the [architecture overview](./docs/architecture-overview.md).
-2. Inspect the [platform guardrail](./platform-guardrail/).
-3. Review the [security policy gate](./security/policy-gate.py).
-4. Explore the [infrastructure plan guardrail](./infra/plan_guardrail.py).
-5. Review the [observability SLO guardrail](./observability/slo_guardrail.py).
-6. Inspect the [Payment Core prototype](./apps/payment-core/).
-
-## Project status and boundaries
-
-This is an actively developed engineering portfolio project. Its repository contents demonstrate implementation work and configured verification paths; they do not, by themselves, prove production deployment, regulatory compliance, live multi-cloud operation, production-scale resilience or a completed disaster-recovery exercise.
-
-Workflow status is time-specific. Use the linked GitHub Actions run and its logs as the source of truth for what passed, failed or was skipped.
+Workflow results change over time. Use the linked GitHub Actions history and individual run logs as the source of truth rather than relying on a manually maintained claim of being "green".
 
 ---
 
