@@ -1,6 +1,7 @@
 import os
 import re
 import sqlite3
+import threading
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -52,6 +53,11 @@ app = FastAPI(
 
 _SHARED_MEMORY_URI = "file:payment_core_memdb?mode=memory&cache=shared"
 _memory_keepalive: sqlite3.Connection | None = None
+
+# SQLite shared-cache in-memory databases can raise SQLITE_LOCKED for
+# concurrent connections. Serialize this process's transaction path while
+# retaining the primary-key constraint as the database-level idempotency guard.
+_transaction_lock = threading.RLock()
 
 
 def get_db_connection() -> sqlite3.Connection:
@@ -271,51 +277,11 @@ def process_payment(
     # Transaction Storage
     # --------------------------------------------------------
 
-    with get_db_connection() as conn:
-        cursor = conn.cursor()
+    with _transaction_lock:
+        with get_db_connection() as conn:
+            cursor = conn.cursor()
 
-        # Check for an existing idempotency key.
-        existing = fetch_existing_tx(
-            cursor,
-            idempotency_key,
-        )
-
-        if existing:
-            return {
-                "message": "Idempotent replay: Transaction already processed",
-                "transaction": existing,
-            }
-
-        try:
-            cursor.execute(
-                """
-                INSERT INTO transactions (
-                    idempotency_key,
-                    tx_id,
-                    sender_iban,
-                    receiver_iban,
-                    amount_eur,
-                    status,
-                    created_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    idempotency_key,
-                    tx_id,
-                    payment.sender_iban,
-                    payment.receiver_iban,
-                    str(payment.amount_eur),
-                    "COMPLETED",
-                    created_at,
-                ),
-            )
-
-            conn.commit()
-
-        except sqlite3.IntegrityError:
-            # Another concurrent request may have inserted
-            # the same idempotency key first.
+            # Check for an existing idempotency key.
             existing = fetch_existing_tx(
                 cursor,
                 idempotency_key,
@@ -323,14 +289,55 @@ def process_payment(
 
             if existing:
                 return {
-                    "message": (
-                        "Idempotent replay: "
-                        "Concurrent collision handled safely"
-                    ),
+                    "message": "Idempotent replay: Transaction already processed",
                     "transaction": existing,
                 }
 
-            raise
+            try:
+                cursor.execute(
+                    """
+                    INSERT INTO transactions (
+                        idempotency_key,
+                        tx_id,
+                        sender_iban,
+                        receiver_iban,
+                        amount_eur,
+                        status,
+                        created_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        idempotency_key,
+                        tx_id,
+                        payment.sender_iban,
+                        payment.receiver_iban,
+                        str(payment.amount_eur),
+                        "COMPLETED",
+                        created_at,
+                    ),
+                )
+
+                conn.commit()
+
+            except sqlite3.IntegrityError:
+                # Another concurrent request may have inserted
+                # the same idempotency key first.
+                existing = fetch_existing_tx(
+                    cursor,
+                    idempotency_key,
+                )
+
+                if existing:
+                    return {
+                        "message": (
+                            "Idempotent replay: "
+                            "Concurrent collision handled safely"
+                        ),
+                        "transaction": existing,
+                    }
+
+                raise
 
     # --------------------------------------------------------
     # Successful Payment Response
