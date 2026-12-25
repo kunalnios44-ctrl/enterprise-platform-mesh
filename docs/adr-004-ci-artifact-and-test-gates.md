@@ -1,13 +1,20 @@
-# ADR-004: CI Verification, Artifact Packaging, and Automated Test Gates
+# ADR-004: CI Verification Gates
 
-## Context
-Guardrail scripts and configuration checks must be verified automatically on commits before packaging release or CI artifacts.
+- **Status:** Accepted
+- **Scope:** Automated repository checks on supported workflows.
+
+## Problem
+- Broken guardrail code can reach later delivery steps without early feedback.
+- Tests that depend on live services make CI slower and less repeatable.
 
 ## Decision
-1. Run verification and test checks across repository guardrails (`security`, `dr-backup`, `infra`, `observability`, `platform`, and `platform-guardrail`) during CI.
-2. Package verified outputs into CI artifacts only after verification steps pass.
-3. Keep unit and baseline tests fast, deterministic, and independent of external network calls.
+Run deterministic tests, static checks, and configuration validation before treating a change as verified. Keep workflow evidence distinct from deployment evidence.
 
-## Consequences
-- Broken changes or invalid payloads fail early in CI instead of reaching downstream packaging or deployment stages.
-- Contributors get fast feedback loops on every push.
+## Implementation
+- `.github/workflows/verify.yml` runs the main Go, Terraform, and repository checks.
+- `platform-guardrail/`, `security/`, `infra/`, `dr-backup/`, `observability/`, and `platform/` contain the corresponding code and tests.
+- Inspect each workflow run and job result; workflow definitions alone are not proof of a passing run.
+
+## Trade-off & Failure Shield
+- More gates increase CI time and require maintenance as tools evolve.
+- Separate workflow runs prevent one successful pipeline from implying every manually triggered workflow passed.

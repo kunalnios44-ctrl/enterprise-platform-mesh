@@ -1,21 +1,20 @@
 # ADR-022: Database Integrity and Idempotent Processing
 
 - **Status:** Proposed
+- **Scope:** Payment Core's SQLite persistence example and future state-changing services.
 
-## Context
-Distributed clients and workers retry when responses are delayed or lost. A timeout does not tell a caller whether the original operation committed. Without durable deduplication and database constraints, a retry can create duplicate state changes.
+## Problem
+- Clients may retry after a timeout even when the first request committed.
+- In-memory deduplication cannot protect state across process restarts.
 
 ## Decision
-State-changing operations should define an idempotency key and its scope. Persist the key with the operation outcome and return the original outcome for a valid replay. Enforce critical invariants with database constraints and transactions, not application checks alone. Make state transitions explicit and reject illegal transitions. Set idempotency-record retention to cover the supported retry and replay window.
+Use a durable, uniquely constrained idempotency key for each operation. Return the stored outcome for a replay; do not assume exactly-once message delivery.
 
-## Alternatives
-Client-side retry discipline cannot guarantee uniqueness. In-memory deduplication disappears on restart and does not coordinate multiple instances. Exactly-once delivery is not assumed; the design aims for at-least-once delivery with idempotent effects.
+## Implementation
+- `apps/payment-core/main.py` stores transactions in SQLite with `idempotency_key` as the primary key.
+- The payment handler checks for an existing result and handles an integrity collision before returning.
+- `apps/payment-core/test_payment.py` covers replay and concurrent same-key requests.
 
-## Consequences
-Implementations need durable storage, concurrency-safe uniqueness and tests for simultaneous duplicates, timeout-after-commit and replay after restart.
-
-## Evidence and limits
-This ADR records an architectural requirement; it does not claim a production database or idempotency service is deployed by the repository workflows.
-
-## Review triggers
-Review when introducing a persistent state-changing API, queue consumer or transaction flow.
+## Trade-off & Failure Shield
+- The process-local lock serializes this prototype's transaction path; it is not a distributed lock for multiple hosts.
+- SQLite persistence demonstrates the pattern but does not establish a production database, payment settlement, or bank integration.

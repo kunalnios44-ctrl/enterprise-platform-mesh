@@ -1,13 +1,20 @@
-# ADR-016: Backward Compatibility and Safe Change Evolution
+# ADR-016: Backward-Compatible Contract Evolution
 
-## Context
-Breaking payload formats or abrupt contract changes across scripts, pipelines, or environments can cause unexpected failures during incremental rollouts or rollbacks.
+- **Status:** Accepted
+- **Scope:** Guardrail input schemas and versioned application APIs.
+
+## Problem
+- Clients and services may be upgraded at different times.
+- Silent changes to field meaning or accepted input can break automation.
 
 ## Decision
-1. Evolve input schemas and verification contracts incrementally while preserving clear backward compatibility where possible.
-2. Reject ambiguous or incompatible inputs explicitly (`exit 2`) rather than silently altering behavior across versions.
-3. Update corresponding unit tests and documentation whenever guardrail contracts change.
+Prefer additive contract changes, reject invalid or ambiguous inputs explicitly, and version externally consumed APIs when a breaking change is unavoidable.
 
-## Consequences
-- Incremental upgrades and rollbacks remain safer and easier to reason about.
-- Breaking mismatches are caught explicitly instead of causing silent misbehavior.
+## Implementation
+- `platform-guardrail/main.go` uses strict JSON decoding and rejects unknown fields and trailing JSON.
+- `apps/payment-core/main.py` exposes the payment route under `/api/v1/` and validates request fields with Pydantic.
+- Update the matching tests and documentation whenever a supported request or configuration contract changes.
+
+## Trade-off & Failure Shield
+- Strict validation can reject older clients that send unknown fields; compatibility must be planned before rollout.
+- The repository contains no general zero-downtime database migration framework; do not claim one is implemented.

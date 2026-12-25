@@ -155,15 +155,23 @@ The Go verification commands above match the main CI workflow. The configuration
 
 ## Interview control center: key ADRs
 
+The 12 core ADRs below record repository decisions and their implementation boundaries. Proposed decisions remain labelled as proposed; documentation is not proof of live deployment.
+
 | ADR | Decision in one line | Document |
 |---|---|---|
-| ADR-001 | Standardize guardrail exit codes and bounded JSON input so policy violations differ from invalid input. | [Guardrail input and exit-code contract](docs/adr-001-guardrail-exit-contracts.md) |
-| ADR-002 | Define OIDC, least-privilege access, security scanning, and immutable image delivery expectations. | [Zero-Trust supply chain](docs/adr-002-zero-trust-supply-chain.md) |
-| ADR-003 | Define RPO, restore-verification, SLO, and error-budget guardrail expectations. | [DR and SLO gates](docs/adr-003-dr-rpo-and-slo-gates.md) |
-| ADR-004 | Define automated verification and test gates before artifact packaging. | [CI artifact and test gates](docs/adr-004-ci-artifact-and-test-gates.md) |
-| ADR-005 | Evaluate infrastructure plans for deletion blast radius, public exposure, and encryption risks. | [Multi-cloud blast radius and drift](docs/adr-005-multi-cloud-blast-radius-and-drift.md) |
+| ADR-001 | Strict bounded JSON input and distinct pass, policy-failure, and runtime-error exit codes. | [Guardrail input and exit-code contract](docs/adr-001-guardrail-exit-contracts.md) |
+| ADR-002 | Evaluate OIDC readiness, least privilege, scans, signature verification, and digest pinning. | [Zero-Trust supply chain](docs/adr-002-zero-trust-supply-chain.md) |
+| ADR-003 | Verify supplied backup reports and evaluate SLO thresholds. | [DR and SLO gates](docs/adr-003-dr-rpo-and-slo-gates.md) |
+| ADR-004 | Run repository verification and tests before considering changes verified. | [CI verification gates](docs/adr-004-ci-artifact-and-test-gates.md) |
+| ADR-005 | Evaluate Terraform plan deletion, exposure, encryption, and ingress risks. | [Infrastructure blast-radius guardrails](docs/adr-005-multi-cloud-blast-radius-and-drift.md) |
+| ADR-008 | Emit actionable guardrail outcomes and preserve operational decisions in version control. | [Auditability and traceability](docs/adr-008-telemetry-and-audit-traceability.md) |
+| ADR-009 | Prefer federated identity and fail closed on missing required credentials. | [Federated authentication](docs/adr-009-secretless-auth-and-least-privilege.md) |
+| ADR-016 | Evolve schemas compatibly and reject invalid contract input explicitly. | [Backward compatibility](docs/adr-016-zero-downtime-migrations-and-backward-compatibility.md) |
+| ADR-019 | Keep workflow and Kubernetes permissions scoped to required actions. | [IAM and RBAC boundaries](docs/adr-019-least-privilege-iam-and-rbac-boundaries.md) |
+| ADR-020 | Check selected unsafe ingress patterns; workload segmentation remains proposed. | [Network segmentation](docs/adr-020-network-segmentation-and-ingress-policy.md) |
+| ADR-022 | Use durable unique idempotency keys and return stored outcomes for retries. | [Database integrity and idempotency](docs/adr-022-database-integrity-and-idempotent-processing.md) |
+| ADR-023 | Use versioned routes, boundary validation, and predictable HTTP errors. | [API contracts and error semantics](docs/adr-023-api-contract-versioning-and-error-semantics.md) |
 
-These ADRs record decisions and intended constraints. An ADR is not, by itself, proof that every control described in it is fully deployed.
 
 ## Codebase map
 

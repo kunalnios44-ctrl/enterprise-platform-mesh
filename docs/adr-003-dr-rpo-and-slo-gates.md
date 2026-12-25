@@ -1,13 +1,20 @@
-# ADR-003: Deterministic DR Recovery Gates and SLO Burn-Rate Controls
+# ADR-003: Disaster-Recovery and SLO Readiness Gates
 
-## Context
-Unverified backups or uncontrolled service degradation can turn minor incidents into prolonged outages across production clusters.
+- **Status:** Accepted
+- **Scope:** Supplied backup reports and SLO measurements.
+
+## Problem
+- Backup age alone does not prove that data can be restored.
+- Availability, latency, and error-budget regressions need explicit thresholds.
 
 ## Decision
-1. Require backup age (`rpo_age_minutes`) to stay within the target RPO window and require recent restore verification (`restore_verified == true`) before treating backups as healthy.
-2. Enforce SLO checks on availability, `p99` latency, and error-budget burn rate so high-burn rollouts are flagged early.
-3. Keep all guardrail scripts deterministic with bounded input (`1 MiB`) and standardized exit codes (`0`, `1`, `2`).
+Treat a backup as ready only when its status, age, checksum, non-zero size, and restore-test flag satisfy the supplied policy. Evaluate availability, p99 latency, and error-budget burn independently.
 
-## Consequences
-- Teams get objective pass/fail signals before promotion or recovery actions.
-- Operators spend less time guessing and more time acting on verified state.
+## Implementation
+- `dr-backup/dr_verifier.py` validates backup metadata, RPO age, SHA-256 equality, and restore-test status.
+- `observability/slo_guardrail.py` checks availability, p99 latency, and burn rate.
+- `.github/workflows/backup-dr-verification.yml` provides repository readiness checks; it does not create backups or perform a restore.
+
+## Trade-off & Failure Shield
+- Report-based checks depend on the accuracy and provenance of supplied measurements.
+- A green verifier cannot replace a real restore drill or live SLO telemetry.

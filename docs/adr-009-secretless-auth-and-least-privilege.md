@@ -1,13 +1,20 @@
-# ADR-009: Secretless Authentication and Least-Privilege Access Boundaries
+# ADR-009: Federated Authentication and Secret Handling
 
-## Context
-Long-lived static credentials and overly broad permissions increase blast radius if a credential is leaked or a pipeline step is misconfigured.
+- **Status:** Accepted
+- **Scope:** CI identity configuration and application credential boundaries.
+
+## Problem
+- Long-lived credentials increase exposure if leaked.
+- Missing or invalid required credentials must not silently weaken authentication.
 
 ## Decision
-1. Prefer short-lived, federated identity/OIDC authentication where supported instead of static long-lived secrets.
-2. Scope service accounts, roles, and permissions strictly to the minimum actions and resources required for each guardrail or workflow step.
-3. Fail closed when required configuration or credentials are missing or invalid.
+Prefer short-lived OIDC federation for supported automation. Require explicit credentials where an application currently uses a static secret, and fail closed when they are absent or invalid.
 
-## Consequences
-- Credential exposure risk and privilege blast radius are reduced across automation and environments.
-- Workflows remain explicit about required permissions and fail cleanly on misconfiguration.
+## Implementation
+- `.github/workflows/ci-zero-trust-gate.yml` requests `id-token: write` and checks for the OIDC request context.
+- `security/oidc-rbac-guardrails.yaml` records identity/RBAC guardrail configuration.
+- `apps/payment-core/main.py` requires `PAYMENT_API_KEY` at startup and validates the request key.
+
+## Trade-off & Failure Shield
+- OIDC workflow permissions alone do not establish a cloud trust relationship; provider configuration is still required.
+- The Payment Core API-key example is not described as secretless; rotate and store its key outside source control.

@@ -1,14 +1,20 @@
-# ADR-002: Zero-Trust Supply Chain and Immutable Container Delivery
+# ADR-002: Zero-Trust Supply-Chain Checks
 
-## Context
-Deploying unverified code, over-privileged credentials, or mutable container tags into Kubernetes clusters introduces severe security and blast-radius risks across multi-cloud environments.
+- **Status:** Accepted
+- **Scope:** Repository security policy evaluation and CI checks.
+
+## Problem
+- Unverified images and vulnerable dependencies can enter delivery workflows.
+- Static credentials and mutable image tags weaken supply-chain assurance.
 
 ## Decision
-1. Enforce keyless authentication via OIDC and least-privilege IAM/RBAC policies instead of long-lived static secrets.
-2. Run static analysis (`Semgrep`), vulnerability scanning (`Trivy`), and cryptographic image signing (`Cosign`) prior to deployment.
-3. Pin container deployments by immutable digest (`@sha256:...`) rather than mutable tags (`:latest`).
+Evaluate OIDC readiness, least-privilege settings, Semgrep/Trivy findings, Cosign verification, and immutable image references before treating a supplied policy payload as compliant.
 
-## Consequences
-- Unsigned or vulnerable artifacts are blocked before reaching GitOps rollout.
-- Teams must maintain clean OIDC trust configurations and digest-pinned manifests in their delivery workflows.
-- 
+## Implementation
+- `security/policy-gate.py` validates those fields and rejects non-digest image references.
+- `security/` contains the related policy and attestation YAML files.
+- `.github/workflows/ci-zero-trust-gate.yml` defines manual Semgrep, Trivy, Terraform, Helm, and OIDC-context checks.
+
+## Trade-off & Failure Shield
+- External identity, registry signing, and deployment enforcement still require provider-side integration.
+- A passing payload evaluator is not proof of a signed image or a live OIDC trust relationship.

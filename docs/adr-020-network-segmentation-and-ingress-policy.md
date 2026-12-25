@@ -1,21 +1,20 @@
-# ADR-020: Network Segmentation and Explicit Ingress Policy
+# ADR-020: Network Segmentation and Explicit Ingress
 
 - **Status:** Proposed
+- **Scope:** Network exposure checks and future workload network policy.
 
-## Context
-Identity controls do not prevent accidental exposure when network paths are broader than the service requires. Shared networks, permissive ingress rules and undocumented exceptions make it difficult to understand which workloads can reach sensitive endpoints.
+## Problem
+- Broad CIDR rules can expose administrative or data-store ports.
+- Identity controls alone do not restrict network reachability between workloads.
 
 ## Decision
-Use restrictive network boundaries where the platform supports them, then add explicit service-to-service and ingress allowances. Each exception should identify its source, destination, protocol, port, owner and operational purpose. Administrative and data-store ports must not be exposed to broad public ranges. Public ingress is a deliberate exposure decision, not a side effect of a default configuration.
+Reject the broad-CIDR and sensitive-port combination represented in the Terraform plan evaluator. Adopt restrictive workload network policies only with an explicit dependency and exception inventory.
 
-## Alternatives
-Allow-all rules reduce initial configuration work but weaken isolation. A deny-all baseline without a dependency inventory can break legitimate traffic. The chosen approach pairs a restrictive baseline with narrowly scoped, reviewable exceptions.
+## Implementation
+- `infra/plan_guardrail.py` flags `0.0.0.0/0` on ports 22, 3389, 5432, and 3306.
+- `infra/test_plan_guardrail.py` verifies plan-evaluator policy behaviour.
+- Review `deploy/k8s-guardrail.yaml` and cluster ingress requirements before adding NetworkPolicy resources; no default-deny NetworkPolicy is currently claimed.
 
-## Consequences
-Network access becomes easier to reason about and audit. Service owners must maintain dependency information and test policy changes before rollout.
-
-## Evidence and limits
-The infrastructure plan guardrail detects a defined broad-CIDR and sensitive-port combination. That check is not proof that every live network or Kubernetes namespace enforces default-deny policy.
-
-## Review triggers
-Review when service topology, ingress controllers, exposed ports or network boundaries change.
+## Trade-off & Failure Shield
+- Narrow rules reduce exposure but can block legitimate service dependencies if the inventory is incomplete.
+- Plan checks do not prove that live cloud networks or Kubernetes namespaces enforce segmentation.

@@ -1,13 +1,20 @@
-# ADR-008: Guardrail Auditability and Telemetry Traceability
+# ADR-008: Guardrail Output and Operational Traceability
 
-## Context
-When automated checks block a deployment or flag a health issue, teams need clear context on which rule triggered, why it triggered, and whether the failure came from policy or input errors.
+- **Status:** Accepted
+- **Scope:** Local and CI guardrail diagnostics.
+
+## Problem
+- A failed check is difficult to act on without a clear rule and reason.
+- Configuration and policy decisions need a reviewable source of truth.
 
 ## Decision
-1. Emit structured, human-readable status and violation messages to standard error/output alongside standardized exit codes (`0`, `1`, `2`).
-2. Keep validation logic self-contained and reproducible across local runs and CI pipelines.
-3. Document architectural trade-offs and operational expectations in version-controlled ADRs and runbooks.
+Emit explicit pass, violation, or runtime-error messages and keep operational decisions in version-controlled documentation. Do not equate configuration files with live telemetry.
 
-## Consequences
-- Debugging failed checks takes less time because exact failure reasons are surfaced immediately.
-- Historical decisions remain clear and reviewable inside the repository.
+## Implementation
+- `platform-guardrail/main.go` writes policy and runtime failures to standard error with distinct exit codes.
+- Python evaluators under `security/`, `infra/`, `dr-backup/`, and `observability/` print named outcomes.
+- `docs/runbook-guardrail-operations.md` and this ADR set record operational guidance and decision context.
+
+## Trade-off & Failure Shield
+- Human-readable output is easy to inspect but is not a centralized immutable audit log.
+- Correlate messages with the exact commit and Actions run; do not infer live observability from checked-in dashboards alone.

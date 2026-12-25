@@ -1,21 +1,20 @@
-# ADR-023: API Contract Versioning and Error Semantics
+# ADR-023: Versioned API Contracts and Error Semantics
 
 - **Status:** Proposed
+- **Scope:** HTTP API request validation and compatibility boundaries.
 
-## Context
-API clients do not necessarily upgrade at the same time as servers. Removing a field, changing its meaning or returning inconsistent errors can break consumers during otherwise routine deployments.
+## Problem
+- Server and client releases may not happen together.
+- Unstable errors and implicit schema changes make client behaviour brittle.
 
 ## Decision
-Publish an explicit request and response contract for externally consumed APIs. Prefer additive compatible changes. Version breaking changes and provide a documented migration window. Return stable machine-readable error identifiers with safe human-readable messages; do not expose stack traces, credentials or internal implementation details. Validate requests at the boundary and test compatibility against supported client versions.
+Expose explicit versioned routes, validate request data at the boundary, and return predictable HTTP errors without leaking internal implementation details.
 
-## Alternatives
-Unannounced breaking changes are simple for the server team but force coordinated client releases. Supporting every historical version forever is expensive, so each API needs a stated support window. Free-form error strings are not a reliable client contract.
+## Implementation
+- `apps/payment-core/main.py` mounts the payment operation at `POST /api/v1/pay`.
+- Pydantic `PaymentRequest` validates IBAN structure/checksum and amount bounds before processing.
+- `apps/payment-core/test_payment.py` exercises authentication, validation, region rejection, replay, and health behaviour.
 
-## Consequences
-API owners must maintain schemas, compatibility tests and deprecation communication. Clients can handle known error classes without parsing unstable text.
-
-## Evidence and limits
-The repository contains API and application areas, but this ADR does not assert every endpoint already follows a versioned public contract. Adoption must be verified per service.
-
-## Review triggers
-Review when exposing an API, changing a request/response schema or ending support for a version.
+## Trade-off & Failure Shield
+- Versioned routes add maintenance cost when multiple supported contracts coexist.
+- This ADR describes the Payment Core example; it does not claim every repository endpoint follows a shared API specification.

@@ -1,14 +1,20 @@
-# ADR-005: Multi-Cloud Blast-Radius Controls and Infrastructure Drift Guardrails
+# ADR-005: Infrastructure Plan Blast-Radius Guardrails
 
-## Context
-Infrastructure changes across cloud providers can introduce unintended resource deletions, exposed endpoints, or unencrypted storage if applied without automated pre-apply checks.
+- **Status:** Accepted
+- **Scope:** Evaluation of supplied Terraform plan data.
+
+## Problem
+- Infrastructure changes can delete too many resources in one apply.
+- Public exposure, disabled encryption, and broad access to sensitive ports increase risk.
 
 ## Decision
-1. Evaluate Terraform plan changes prior to apply and enforce explicit deletion thresholds (`max_deletes`) to bound blast radius.
-2. Flag public exposure, disabled encryption, and overly broad ingress on sensitive ports before changes reach production.
-3. Pair infrastructure guardrails with deterministic exit codes and automated tests so regressions are caught early.
+Evaluate plan changes before apply, enforce a configured deletion ceiling, and flag the specific exposure and encryption conditions represented in the plan payload.
 
-## Consequences
-- High-blast-radius or insecure infrastructure changes are caught before apply.
-- Teams maintain a clear audit trail of why specific infrastructure guardrails exist.
-- 
+## Implementation
+- `infra/plan_guardrail.py` validates plan JSON and checks `max_deletes`, public access, encryption, and selected sensitive-port CIDRs.
+- `infra/test_plan_guardrail.py` covers evaluator behaviour.
+- Terraform configuration lives under `infra/` and `deploy/terraform/`; the evaluator does not itself run Terraform apply.
+
+## Trade-off & Failure Shield
+- The evaluator only detects fields and patterns represented in its input schema.
+- Review the plan and policy output before apply; this is not automatic live-cloud drift remediation.

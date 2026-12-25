@@ -1,26 +1,20 @@
 # ADR-001: Guardrail Input and Exit-Code Contract
 
 - **Status:** Accepted
-- **Scope:** Command-line guardrail checks that consume JSON input.
+- **Scope:** JSON-driven command-line guardrails.
 
-## Context
-
-A CI job needs to know whether a check passed, found a policy violation, or could not evaluate the supplied data. Treating all three cases as the same failure makes automation difficult to diagnose and can hide malformed input behind an ordinary policy result.
+## Problem
+- CI must distinguish a policy failure from invalid input.
+- Unbounded or loosely parsed input makes checks unpredictable.
 
 ## Decision
+Use exit codes `0` for pass, `1` for policy violation, and `2` for invalid input or evaluation failure. JSON input is limited to 1 MiB and validated strictly.
 
-Guardrail commands use one exit-code contract:
+## Implementation
+- `platform-guardrail/main.go` enforces the size limit, required fields, unknown-field rejection, and exit codes.
+- `dr-backup/dr_verifier.py` applies bounded JSON parsing and the same outcome contract.
+- `platform-guardrail/main_test.go` covers malformed, missing, null, trailing, and oversized input.
 
-- `0` — the input was valid and the requested check passed.
-- `1` — the input was valid, but it violated a policy or readiness rule.
-- `2` — the check could not be evaluated because the input was missing, malformed, out of bounds, or otherwise unusable.
-
-JSON-consuming checks reject input larger than 1 MiB. Validators check required fields and types explicitly; in Python, booleans are not accepted where an integer is required.
-
-## Repository evidence and boundary
-
-`dr-backup/dr_verifier.py` implements the 1 MiB limit, validates the report fields and types, and returns the three outcomes above. This ADR defines the contract for other guardrails too; it does not claim every script already implements it.
-
-## Consequences
-
-CI can distinguish a failed policy from a broken input or execution. Each additional guardrail must preserve these meanings and test its own boundary cases.
+## Trade-off & Failure Shield
+- Strict schemas reject unexpected fields; schema changes require coordinated updates.
+- Separate exit codes keep malformed data from being mistaken for a policy decision.
