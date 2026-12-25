@@ -1,20 +1,18 @@
 # ADR-023: Versioned API Contracts and Error Semantics
 
-- **Status:** Proposed
-- **Scope:** HTTP API request validation and compatibility boundaries.
+## 1. The Problem
+- Client aur server releases alag time par ho sakte hain.
+- Unstable errors client retry aur debugging ko unreliable banate hain.
 
-## Problem
-- Server and client releases may not happen together.
-- Unstable errors and implicit schema changes make client behaviour brittle.
+## 2. My Decision & Why
+- Maine explicit versioned routes aur boundary validation चुनी.
+- Invalid request par predictable HTTP error; internal details expose nahi karunga.
 
-## Decision
-Expose explicit versioned routes, validate request data at the boundary, and return predictable HTTP errors without leaking internal implementation details.
+## 3. How It Works in Code
+- `apps/payment-core/main.py`: `POST /api/v1/pay` payment route.
+- Pydantic `PaymentRequest`: IBAN checksum aur amount bounds validate karta hai.
+- `apps/payment-core/test_payment.py`: auth, validation, region, replay aur health tests.
 
-## Implementation
-- `apps/payment-core/main.py` mounts the payment operation at `POST /api/v1/pay`.
-- Pydantic `PaymentRequest` validates IBAN structure/checksum and amount bounds before processing.
-- `apps/payment-core/test_payment.py` exercises authentication, validation, region rejection, replay, and health behaviour.
-
-## Trade-off & Failure Shield
-- Versioned routes add maintenance cost when multiple supported contracts coexist.
-- This ADR describes the Payment Core example; it does not claim every repository endpoint follows a shared API specification.
+## 4. Interview Cross-Question Shield
+- Multiple API versions maintain karne padenge; deprecation window aur compatibility tests rakhunga.
+- Yeh Payment Core example hai, shared repo-wide API specification nahi.

@@ -1,20 +1,18 @@
 # ADR-001: Guardrail Input and Exit-Code Contract
 
-- **Status:** Accepted
-- **Scope:** JSON-driven command-line guardrails.
+## 1. The Problem
+- Invalid JSON ko policy pass samajhne ka risk hai.
+- Unlimited input CI ko slow ya unstable kar sakta hai.
 
-## Problem
-- CI must distinguish a policy failure from invalid input.
-- Unbounded or loosely parsed input makes checks unpredictable.
+## 2. My Decision & Why
+- Maine strict JSON validation + clear exit codes चुने; loose parsing reject ki.
+- Isse bad input aur real policy failure alag rehte hain.
 
-## Decision
-Use exit codes `0` for pass, `1` for policy violation, and `2` for invalid input or evaluation failure. JSON input is limited to 1 MiB and validated strictly.
+## 3. How It Works in Code
+- `platform-guardrail/main.go`: 1 MiB limit, required fields, unknown fields reject.
+- Exit code: pass=0, policy fail=1, input/runtime error=2.
+- `platform-guardrail/main_test.go`: malformed aur oversized input tests.
 
-## Implementation
-- `platform-guardrail/main.go` enforces the size limit, required fields, unknown-field rejection, and exit codes.
-- `dr-backup/dr_verifier.py` applies bounded JSON parsing and the same outcome contract.
-- `platform-guardrail/main_test.go` covers malformed, missing, null, trailing, and oversized input.
-
-## Trade-off & Failure Shield
-- Strict schemas reject unexpected fields; schema changes require coordinated updates.
-- Separate exit codes keep malformed data from being mistaken for a policy decision.
+## 4. Interview Cross-Question Shield
+- Input format badle to schema aur tests saath update karunga.
+- Runtime issue ko policy violation se alag report karunga.

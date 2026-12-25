@@ -1,20 +1,18 @@
 # ADR-008: Guardrail Output and Operational Traceability
 
-- **Status:** Accepted
-- **Scope:** Local and CI guardrail diagnostics.
+## 1. The Problem
+- Vague failure message se engineer root cause nahi samajh pata.
+- Decision history na ho to policy change review mushkil hota hai.
 
-## Problem
-- A failed check is difficult to act on without a clear rule and reason.
-- Configuration and policy decisions need a reviewable source of truth.
+## 2. My Decision & Why
+- Maine named outcomes, stderr diagnostics aur version-controlled notes चुने.
+- Local output ko centralized immutable audit log nahi maanta.
 
-## Decision
-Emit explicit pass, violation, or runtime-error messages and keep operational decisions in version-controlled documentation. Do not equate configuration files with live telemetry.
+## 3. How It Works in Code
+- `platform-guardrail/main.go`: reason ke saath error aur distinct exit codes.
+- `security/`, `infra/`, `dr-backup/`, `observability/`: named evaluator outcomes.
+- `docs/runbook-guardrail-operations.md`: operational guidance.
 
-## Implementation
-- `platform-guardrail/main.go` writes policy and runtime failures to standard error with distinct exit codes.
-- Python evaluators under `security/`, `infra/`, `dr-backup/`, and `observability/` print named outcomes.
-- `docs/runbook-guardrail-operations.md` and this ADR set record operational guidance and decision context.
-
-## Trade-off & Failure Shield
-- Human-readable output is easy to inspect but is not a centralized immutable audit log.
-- Correlate messages with the exact commit and Actions run; do not infer live observability from checked-in dashboards alone.
+## 4. Interview Cross-Question Shield
+- Failure trace karne ke liye exact commit aur Actions run correlate karunga.
+- Central audit logging chahiye to dedicated log backend add karna hoga.

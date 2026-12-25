@@ -1,20 +1,18 @@
 # ADR-019: Least-Privilege IAM and Kubernetes RBAC
 
-- **Status:** Accepted
-- **Scope:** Checked-in workflow permissions and Kubernetes role templates.
+## 1. The Problem
+- Broad workflow permissions ka misuse impact badha deta hai.
+- Shared admin roles access review ko difficult banate hain.
 
-## Problem
-- Broad workflow or workload permissions expand the impact of mistakes.
-- Shared administrative roles make access difficult to review.
+## 2. My Decision & Why
+- Maine workflow aur workload ko minimum required permissions dena चुना.
+- Read-only verification ko elevated mutation access se separate rakha.
 
-## Decision
-Grant only the permissions needed for each workflow or workload. Keep read-only verification separate from operations that require mutation or elevated access.
+## 3. How It Works in Code
+- `.github/workflows/ci-zero-trust-gate.yml`: repository read + OIDC token permissions.
+- `platform/charts/platform-gateway/templates/rbac.yaml`: namespaced Role/RoleBinding.
+- `security/oidc-rbac-guardrails.yaml`: related policy configuration.
 
-## Implementation
-- `.github/workflows/ci-zero-trust-gate.yml` declares repository read and OIDC token permissions at workflow scope.
-- `platform/charts/platform-gateway/templates/rbac.yaml` renders a namespaced Role and RoleBinding from chart values.
-- `security/oidc-rbac-guardrails.yaml` records related policy configuration.
-
-## Trade-off & Failure Shield
-- Tighter permissions can break workflows when a new action genuinely needs access; review each permission change.
-- A Helm template is configuration, not proof that a cluster has applied or enforced the resulting RBAC.
+## 4. Interview Cross-Question Shield
+- New permission chahiye ho to exact action aur scope review karke add karunga.
+- Helm template applied cluster RBAC ka proof nahi; deployment state verify karni hogi.

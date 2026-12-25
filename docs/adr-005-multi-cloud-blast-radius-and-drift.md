@@ -1,20 +1,18 @@
 # ADR-005: Infrastructure Plan Blast-Radius Guardrails
 
-- **Status:** Accepted
-- **Scope:** Evaluation of supplied Terraform plan data.
+## 1. The Problem
+- Ek Terraform apply bahut resources delete kar sakta hai.
+- Public access ya disabled encryption sensitive systems expose kar sakte hain.
 
-## Problem
-- Infrastructure changes can delete too many resources in one apply.
-- Public exposure, disabled encryption, and broad access to sensitive ports increase risk.
+## 2. My Decision & Why
+- Maine apply se pehle plan JSON evaluate karna चुना; blind apply reject kiya.
+- Delete ceiling, public exposure aur encryption rules explicit rakhe.
 
-## Decision
-Evaluate plan changes before apply, enforce a configured deletion ceiling, and flag the specific exposure and encryption conditions represented in the plan payload.
+## 3. How It Works in Code
+- `infra/plan_guardrail.py`: max deletes, public access, encryption aur risky ports check.
+- `infra/test_plan_guardrail.py`: safe, violating aur malformed plans test karta hai.
+- Terraform config `infra/` aur `deploy/terraform/` mein hai; evaluator apply nahi karta.
 
-## Implementation
-- `infra/plan_guardrail.py` validates plan JSON and checks `max_deletes`, public access, encryption, and selected sensitive-port CIDRs.
-- `infra/test_plan_guardrail.py` covers evaluator behaviour.
-- Terraform configuration lives under `infra/` and `deploy/terraform/`; the evaluator does not itself run Terraform apply.
-
-## Trade-off & Failure Shield
-- The evaluator only detects fields and patterns represented in its input schema.
-- Review the plan and policy output before apply; this is not automatic live-cloud drift remediation.
+## 4. Interview Cross-Question Shield
+- Unknown plan fields detect na hon to policy schema expand karunga.
+- Apply se pehle plan review zaroori hai; live drift auto-fix claim nahi karta.

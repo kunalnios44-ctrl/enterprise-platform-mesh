@@ -1,20 +1,18 @@
 # ADR-016: Backward-Compatible Contract Evolution
 
-- **Status:** Accepted
-- **Scope:** Guardrail input schemas and versioned application APIs.
+## 1. The Problem
+- Client aur server ek hi time deploy nahi hote.
+- Silent schema change existing automation tod sakta hai.
 
-## Problem
-- Clients and services may be upgraded at different times.
-- Silent changes to field meaning or accepted input can break automation.
+## 2. My Decision & Why
+- Maine additive changes aur strict input validation चुनी; ambiguous input reject kiya.
+- Breaking API change ho to versioned route use karunga.
 
-## Decision
-Prefer additive contract changes, reject invalid or ambiguous inputs explicitly, and version externally consumed APIs when a breaking change is unavoidable.
+## 3. How It Works in Code
+- `platform-guardrail/main.go`: unknown fields aur trailing JSON reject.
+- `apps/payment-core/main.py`: `/api/v1/` route aur Pydantic request validation.
+- Contract change par matching tests aur docs update hote hain.
 
-## Implementation
-- `platform-guardrail/main.go` uses strict JSON decoding and rejects unknown fields and trailing JSON.
-- `apps/payment-core/main.py` exposes the payment route under `/api/v1/` and validates request fields with Pydantic.
-- Update the matching tests and documentation whenever a supported request or configuration contract changes.
-
-## Trade-off & Failure Shield
-- Strict validation can reject older clients that send unknown fields; compatibility must be planned before rollout.
-- The repository contains no general zero-downtime database migration framework; do not claim one is implemented.
+## 4. Interview Cross-Question Shield
+- Strict validation old clients ko reject kar sakti hai; rollout se pehle compatibility check karunga.
+- Repo mein general zero-downtime DB migration framework implemented nahi hai.
