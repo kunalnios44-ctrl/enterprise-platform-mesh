@@ -1,18 +1,20 @@
 # ADR-004: CI Verification Gates
 
-## 1. The Problem
-- Broken guardrail code late stage tak pahunch sakta hai.
-- Live-service dependent tests repeatable CI ko slow karte hain.
+- **Status:** Accepted
+- **Scope:** Automated repository checks on supported workflows.
 
-## 2. My Decision & Why
-- Maine deterministic tests, static checks aur config validation चुने.
-- Manual workflow definition ko successful deployment ka proof nahi maanta.
+## Problem
+- Broken guardrail code can reach later delivery steps without early feedback.
+- Tests that depend on live services make CI slower and less repeatable.
 
-## 3. How It Works in Code
-- `.github/workflows/verify.yml`: main Go, Terraform aur repository checks.
-- `platform-guardrail/`, `security/`, `infra/`, `dr-backup/`: checks aur tests.
-- Har workflow ka actual Actions result separately inspect karta hoon.
+## Decision
+Run deterministic tests, static checks, and configuration validation before treating a change as verified. Keep workflow evidence distinct from deployment evidence.
 
-## 4. Interview Cross-Question Shield
-- Extra gates CI time badhate hain; high-value checks ko priority dunga.
-- Ek workflow green hone se manually triggered doosra workflow green prove nahi hota.
+## Implementation
+- `.github/workflows/verify.yml` runs the main Go, Terraform, and repository checks.
+- `platform-guardrail/`, `security/`, `infra/`, `dr-backup/`, `observability/`, and `platform/` contain the corresponding code and tests.
+- Inspect each workflow run and job result; workflow definitions alone are not proof of a passing run.
+
+## Trade-off & Failure Shield
+- More gates increase CI time and require maintenance as tools evolve.
+- Separate workflow runs prevent one successful pipeline from implying every manually triggered workflow passed.

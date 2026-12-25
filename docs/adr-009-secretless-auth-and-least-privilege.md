@@ -1,18 +1,20 @@
 # ADR-009: Federated Authentication and Secret Handling
 
-## 1. The Problem
-- Long-lived secret leak ho to unauthorized access mil sakta hai.
-- Missing API key ko ignore karna authentication bypass bana sakta hai.
+- **Status:** Accepted
+- **Scope:** CI identity configuration and application credential boundaries.
 
-## 2. My Decision & Why
-- Maine supported CI automation ke liye OIDC federation prefer ki.
-- Payment API mein current API-key auth ko explicit rakha; missing key par fail closed.
+## Problem
+- Long-lived credentials increase exposure if leaked.
+- Missing or invalid required credentials must not silently weaken authentication.
 
-## 3. How It Works in Code
-- `.github/workflows/ci-zero-trust-gate.yml`: id-token permission aur OIDC context check.
-- `security/oidc-rbac-guardrails.yaml`: identity/RBAC policy config.
-- `apps/payment-core/main.py`: `PAYMENT_API_KEY` startup aur request validation.
+## Decision
+Prefer short-lived OIDC federation for supported automation. Require explicit credentials where an application currently uses a static secret, and fail closed when they are absent or invalid.
 
-## 4. Interview Cross-Question Shield
-- OIDC permission alone trust establish nahi karti; cloud provider setup bhi chahiye.
-- Payment API-key secret ko source control se bahar store aur rotate karunga.
+## Implementation
+- `.github/workflows/ci-zero-trust-gate.yml` requests `id-token: write` and checks for the OIDC request context.
+- `security/oidc-rbac-guardrails.yaml` records identity/RBAC guardrail configuration.
+- `apps/payment-core/main.py` requires `PAYMENT_API_KEY` at startup and validates the request key.
+
+## Trade-off & Failure Shield
+- OIDC workflow permissions alone do not establish a cloud trust relationship; provider configuration is still required.
+- The Payment Core API-key example is not described as secretless; rotate and store its key outside source control.

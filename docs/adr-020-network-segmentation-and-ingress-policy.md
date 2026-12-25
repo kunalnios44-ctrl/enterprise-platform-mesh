@@ -1,18 +1,20 @@
 # ADR-020: Network Segmentation and Explicit Ingress
 
-## 1. The Problem
-- Broad CIDR rules admin aur database ports expose kar sakte hain.
-- Identity check alone workload-to-workload traffic restrict nahi karta.
+- **Status:** Proposed
+- **Scope:** Network exposure checks and future workload network policy.
 
-## 2. My Decision & Why
-- Maine Terraform plan mein broad CIDR + sensitive ports reject karna चुना.
-- Default-deny NetworkPolicy ko dependency inventory ke bina claim nahi kiya.
+## Problem
+- Broad CIDR rules can expose administrative or data-store ports.
+- Identity controls alone do not restrict network reachability between workloads.
 
-## 3. How It Works in Code
-- `infra/plan_guardrail.py`: 0.0.0.0/0 on ports 22, 3389, 5432, 3306 flag.
-- `infra/test_plan_guardrail.py`: network rule evaluator tests.
-- `deploy/k8s-guardrail.yaml`: cluster ingress requirements review point.
+## Decision
+Reject the broad-CIDR and sensitive-port combination represented in the Terraform plan evaluator. Adopt restrictive workload network policies only with an explicit dependency and exception inventory.
 
-## 4. Interview Cross-Question Shield
-- Restrictive rules se valid traffic block ho sakta hai; dependency inventory verify karunga.
-- Plan check live cloud ya Kubernetes segmentation enforce hone ka proof nahi hai.
+## Implementation
+- `infra/plan_guardrail.py` flags `0.0.0.0/0` on ports 22, 3389, 5432, and 3306.
+- `infra/test_plan_guardrail.py` verifies plan-evaluator policy behaviour.
+- Review `deploy/k8s-guardrail.yaml` and cluster ingress requirements before adding NetworkPolicy resources; no default-deny NetworkPolicy is currently claimed.
+
+## Trade-off & Failure Shield
+- Narrow rules reduce exposure but can block legitimate service dependencies if the inventory is incomplete.
+- Plan checks do not prove that live cloud networks or Kubernetes namespaces enforce segmentation.

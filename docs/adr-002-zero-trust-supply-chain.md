@@ -1,18 +1,20 @@
 # ADR-002: Zero-Trust Supply-Chain Checks
 
-## 1. The Problem
-- Vulnerable dependency ya unverified image delivery tak pahunch sakti hai.
-- Mutable tags aur static credentials trust kam karte hain.
+- **Status:** Accepted
+- **Scope:** Repository security policy evaluation and CI checks.
 
-## 2. My Decision & Why
-- Maine OIDC readiness, least privilege, Semgrep, Trivy aur Cosign checks चुने.
-- Sirf tag-based image ko reject kiya; immutable digest verify hota hai.
+## Problem
+- Unverified images and vulnerable dependencies can enter delivery workflows.
+- Static credentials and mutable image tags weaken supply-chain assurance.
 
-## 3. How It Works in Code
-- `security/policy-gate.py`: policy payload aur image digest validate karta hai.
-- `security/`: policy aur attestation config rakhta hai.
-- `.github/workflows/ci-zero-trust-gate.yml`: manual security/config checks chalata hai.
+## Decision
+Evaluate OIDC readiness, least-privilege settings, Semgrep/Trivy findings, Cosign verification, and immutable image references before treating a supplied policy payload as compliant.
 
-## 4. Interview Cross-Question Shield
-- Cloud OIDC trust aur registry signing provider par configure karne honge.
-- Passing policy input live cloud authentication ka proof nahi hai.
+## Implementation
+- `security/policy-gate.py` validates those fields and rejects non-digest image references.
+- `security/` contains the related policy and attestation YAML files.
+- `.github/workflows/ci-zero-trust-gate.yml` defines manual Semgrep, Trivy, Terraform, Helm, and OIDC-context checks.
+
+## Trade-off & Failure Shield
+- External identity, registry signing, and deployment enforcement still require provider-side integration.
+- A passing payload evaluator is not proof of a signed image or a live OIDC trust relationship.

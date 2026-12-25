@@ -1,18 +1,20 @@
 # ADR-003: Disaster-Recovery and SLO Readiness Gates
 
-## 1. The Problem
-- Fresh backup bhi restore na ho to recovery fail ho sakti hai.
-- High latency ya error-budget burn users ko impact karta hai.
+- **Status:** Accepted
+- **Scope:** Supplied backup reports and SLO measurements.
 
-## 2. My Decision & Why
-- Maine backup metadata + checksum + restore-test flag validate karna चुना.
-- Availability, p99 latency aur burn rate ko separate check rakha.
+## Problem
+- Backup age alone does not prove that data can be restored.
+- Availability, latency, and error-budget regressions need explicit thresholds.
 
-## 3. How It Works in Code
-- `dr-backup/dr_verifier.py`: age/RPO, SHA-256, size aur restore flag check karta hai.
-- `observability/slo_guardrail.py`: supplied SLO values evaluate karta hai.
-- `.github/workflows/backup-dr-verification.yml`: readiness checks; actual restore nahi chalata.
+## Decision
+Treat a backup as ready only when its status, age, checksum, non-zero size, and restore-test flag satisfy the supplied policy. Evaluate availability, p99 latency, and error-budget burn independently.
 
-## 4. Interview Cross-Question Shield
-- Report galat ho sakti hai; provenance aur real restore drill separately verify karunga.
-- Live telemetry ke bina SLO script production monitoring ka replacement nahi hai.
+## Implementation
+- `dr-backup/dr_verifier.py` validates backup metadata, RPO age, SHA-256 equality, and restore-test status.
+- `observability/slo_guardrail.py` checks availability, p99 latency, and burn rate.
+- `.github/workflows/backup-dr-verification.yml` provides repository readiness checks; it does not create backups or perform a restore.
+
+## Trade-off & Failure Shield
+- Report-based checks depend on the accuracy and provenance of supplied measurements.
+- A green verifier cannot replace a real restore drill or live SLO telemetry.
