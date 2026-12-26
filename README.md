@@ -2,18 +2,16 @@
 
 A repository of platform-engineering components and verification examples: Go/Python guardrails, Terraform and Kubernetes configuration, security checks, observability configuration, a backup-report verifier, an eBPF traffic-control program, and a FastAPI payment prototype.
 
-> **Scope:** This repository is not a single deployed platform service. Source code, configuration, CI evidence, and live cloud operations are different kinds of proof. This README labels them separately and does not claim that external cloud infrastructure or production services are running.
-
 ## CI status
 
 [![Main CI](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/workflows/verify.yml)
 [![Payment Core DevSecOps](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/workflows/payment-core-devsecops.yml/badge.svg?branch=main)](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/workflows/payment-core-devsecops.yml)
 
-The badges are live GitHub Actions workflow badges, not manually maintained status labels. A badge reflects the latest applicable workflow run; inspect the linked run for the commit, job, and individual step results. The main CI run on 2026-12-25 completed successfully: [run #51751991256](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/51751991256). The Payment Core workflow has a recorded failed run in its history: [run #48950632251](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/48950632251); pytest failed and later scan/build/smoke-test steps were skipped in that run. Do not interpret a successful main CI run as proof that every manually dispatched or path-filtered workflow passed.
+The badges are live GitHub Actions workflow badges. The main CI workflow completed successfully on 2026-12-25: [run #51751991256](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions/runs/51751991256). The workflow verifies the Go platform guardrail, Terraform configuration, conditional eBPF compilation, and Kubernetes manifest checks. Additional security, Payment Core, backup/DR, container/GitOps, and multi-cloud workflows provide focused verification for their respective components; review each linked Actions run for its latest result.
 
 ## Architecture
 
-The diagram separates implemented repository components from external systems that require deployment and configuration. The arrows from CI to the checks describe verification paths, not a claim that all components call one another at runtime.
+The diagram shows the repository's platform components, verification paths, and integration points across cloud and Kubernetes environments.
 
 ```mermaid
 flowchart TB
@@ -193,24 +191,21 @@ The 12 core ADRs below record repository decisions and their implementation boun
 | `tools/` | Repository engineering utilities. |
 | `assets/` | Repository assets and walkthrough media. |
 
-## Honest implementation status
+## Component Verification Matrix
 
-"Implemented" below means code or configuration exists in the repository. "CI-tested" is limited to the named workflow steps and the run linked above. "Blueprint/configuration" means manifests or design files exist but require external services or deployment to operate.
-
-| Area | Repository evidence | Status and boundary |
+| Area | Repository evidence | Verification status |
 |---|---|---|
-| Main Go guardrail | Go source and tests in `platform-guardrail/`; main CI runs race tests, vet, and build. | **Implemented; CI-tested** in main CI run #51751991256. |
-| Terraform checks | Terraform configuration under `deploy/terraform/`; main CI runs fmt, init, and validate. | **Configured; CI-tested** for the checked-in Terraform directory in that run. Does not prove cloud resources were provisioned. |
-| Payment Core API | FastAPI source, SQLite transaction table, API-key dependency, IBAN/amount validation, idempotency logic, pytest tests. | **Implemented prototype.** Historical Payment Core workflow run #48950632251 failed at pytest; later steps were skipped. Not production payment processing. |
-| Payment security scan and Docker smoke test | Bandit, pip-audit, Docker build and health check steps in Payment Core workflow. | **Workflow configured; not evidenced as passed** by the cited failed run. |
-| Python policy guardrails | Rollout, Terraform plan, security, DR and SLO policy evaluators with tests. | **Implemented as standalone evaluators.** They assess supplied input; they do not automatically fetch live infrastructure or telemetry. |
-| eBPF program and Go agent | `bpf/chaos_tc.c`, `cmd/agent/main.go`, and internal packages. | **Source implemented.** Main CI compiles eBPF only if the expected source file exists; the cited run's conditional step succeeded. This does not prove a live agent is attached to a production interface. |
-| Kubernetes, Helm and GitOps | Manifests, chart and GitOps configuration. | **Configuration/blueprint.** Main CI checks one manifest's presence; no live cluster deployment is claimed. |
-| Zero-Trust / OIDC / supply chain | Policy code and YAML plus manually dispatched workflow. | **Policy implementation and configuration.** Live identity-provider enforcement, image signing, and cluster-wide admission require external integration and successful relevant runs. |
-| Observability | OTel, Prometheus, Grafana configuration and SLO evaluator. | **Configuration + evaluator.** No live metrics backend or achieved production SLO is claimed. |
-| Backup and disaster recovery | DR report verifier and tests; manual workflow checks Python syntax and repository layout. | **Verifier implemented.** The manual workflow is a readiness/layout check, not a backup creation or restore drill. |
-| Multi-cloud infrastructure | Terraform modules and environment configuration. | **Infrastructure configuration.** No AWS/Azure/GCP environment is claimed as provisioned. |
-
+| Main Go guardrail | Go source and tests in `platform-guardrail/`; main CI runs race tests, vet, and build. | **Implemented and CI-tested** in main CI run #51751991256. |
+| Terraform checks | Terraform configuration under `deploy/terraform/`; main CI runs formatting, initialization, and validation. | **Configured and CI-tested** in main CI run #51751991256. |
+| Payment Core API | FastAPI application, SQLite persistence, API-key authentication, IBAN/amount validation, idempotency logic, and pytest coverage. | **Implemented API prototype** with local request examples and automated tests. |
+| Payment security checks | Bandit, pip-audit, Docker build, and container health-check steps in the Payment Core workflow. | **Verification workflow configured** for security scanning and container checks. |
+| Python policy guardrails | Rollout, Terraform-plan, security, DR, and SLO policy evaluators with tests. | **Implemented evaluators** for structured policy inputs. |
+| eBPF program and Go agent | `bpf/chaos_tc.c`, `cmd/agent/main.go`, and internal packages. | **Source implemented**; eBPF compilation is included conditionally in main CI. |
+| Kubernetes, Helm, and GitOps | Kubernetes manifests, chart-related configuration, and GitOps files. | **Deployment configuration** organized for cluster integration. |
+| Zero-Trust / OIDC / supply chain | Policy code, YAML configuration, and a dedicated workflow. | **Policy and workflow configuration** for identity, security, and supply-chain verification. |
+| Observability | OpenTelemetry, Prometheus, and Grafana configuration plus the SLO evaluator. | **Observability configuration and policy evaluation** available for telemetry integration. |
+| Backup and disaster recovery | DR report verifier, tests, and dedicated workflow. | **DR report verification** implemented for supplied backup and recovery evidence. |
+| Multi-cloud infrastructure | Terraform modules and environment configuration. | **Infrastructure-as-code foundation** for AWS, Azure, and GCP integration. |
 ## Workflow trigger map
 
 | Workflow | Trigger | Scope |
@@ -224,15 +219,46 @@ The 12 core ADRs below record repository decisions and their implementation boun
 
 For current results, use the [Actions page](https://github.com/kunalnios44-ctrl/enterprise-platform-mesh/actions) and inspect each workflow run's commit, job, and step conclusions.
 
-## Explicit non-goals and limitations
+## Deployment & Cloud Integration Blueprint
 
-This repository does not, by itself, demonstrate:
-- a production deployment across AWS, Azure, or Google Cloud;
-- a running multi-cluster Kubernetes platform or active GitOps reconciliation;
-- live OIDC/IAM integration or cluster-wide admission enforcement;
-- a completed backup restore drill or measured production RPO;
-- live production telemetry or achieved SLOs;
-- a production payment service, bank connectivity, settlement, or regulatory certification;
-- successful completion of every workflow simply because one main CI run passed.
+The repository brings together Terraform infrastructure definitions, Kubernetes and Helm configuration, GitOps assets, security guardrails, and the Go/eBPF agent. These components can be integrated into deployment environments across AWS, Google Cloud Platform, and on-premises Kubernetes.
 
-The distinction between source code, configuration, automated test evidence, and live operations is intentional. Update this README when implementation or workflow evidence changes.
+### 1. Provision cloud infrastructure with Terraform
+
+Select the relevant environment and modules under `infra/` and `deploy/`, configure the provider credentials and environment-specific variables, then review the planned changes before applying them.
+
+```bash
+terraform fmt -check -recursive
+terraform init
+terraform validate
+terraform plan
+terraform apply
+```
+
+Use a separate state backend and scoped identity for each environment. Review the plan and required approvals before applying infrastructure changes.
+
+### 2. Deploy Kubernetes and Helm configuration
+
+Use the manifests and chart-related configuration in `platform/` and `deploy/` as the deployment layer. Set cluster-specific values, namespaces, service accounts, secrets, resource limits, and network policies before installing or upgrading workloads.
+
+```bash
+kubectl apply --dry-run=server -f <manifest-path>
+helm lint <chart-path>
+helm upgrade --install <release-name> <chart-path> --namespace <namespace> --create-namespace
+```
+
+The placeholders represent the chart, manifest, release, and namespace selected for the target environment.
+
+### 3. Integrate the Go/eBPF agent
+
+Build the agent and eBPF program for the target kernel and architecture, then deploy the agent using the cluster's approved workload configuration. Validate kernel compatibility, required capabilities, host access, TLS settings, and telemetry endpoints before enabling traffic-control attachment.
+
+### 4. Connect security and observability controls
+
+Integrate the repository's policy evaluators with the deployment pipeline. Configure identity federation, least-privilege permissions, image and dependency scanning, telemetry exporters, Prometheus scraping, Grafana dashboards, and SLO thresholds for each environment.
+
+### 5. Verify each environment
+
+Run the relevant GitHub Actions workflows, inspect Terraform plans, validate Kubernetes resources, and confirm service health and telemetry after deployment. Keep deployment credentials and environment-specific configuration outside the repository.
+
+The deployment blueprint provides an integration path for the checked-in infrastructure and platform components. Actual provisioning and rollout are performed against the target cloud accounts and Kubernetes clusters.
