@@ -1,20 +1,34 @@
-# ADR-019: Least-Privilege IAM and Kubernetes RBAC
+# ADR-019: Least-Privilege Workflow and Kubernetes RBAC
 
 - **Status:** Accepted
-- **Scope:** Checked-in workflow permissions and Kubernetes role templates.
+- **Decision scope:** Checked-in GitHub Actions permissions and Helm RBAC templates.
 
-## Problem
-- Broad workflow or workload permissions expand the impact of mistakes.
-- Shared administrative roles make access difficult to review.
+## Context
+
+Broad CI tokens and cluster roles increase the impact of compromised jobs, mistakes, and misconfigured workloads. Permissions should be explicit, scoped, and reviewable.
 
 ## Decision
-Grant only the permissions needed for each workflow or workload. Keep read-only verification separate from operations that require mutation or elevated access.
 
-## Implementation
-- `.github/workflows/ci-zero-trust-gate.yml` declares repository read and OIDC token permissions at workflow scope.
-- `platform/charts/platform-gateway/templates/rbac.yaml` renders a namespaced Role and RoleBinding from chart values.
-- `security/oidc-rbac-guardrails.yaml` records related policy configuration.
+Grant each workflow and workload only the permissions required for its defined task. Keep repository read access separate from identity-token issuance, and prefer namespaced Kubernetes Roles over cluster-wide privileges when namespace scope is sufficient.
 
-## Trade-off & Failure Shield
-- Tighter permissions can break workflows when a new action genuinely needs access; review each permission change.
-- A Helm template is configuration, not proof that a cluster has applied or enforced the resulting RBAC.
+## Implementation evidence
+
+- `.github/workflows/verify.yml`: declares `contents: read`.
+- `.github/workflows/ci-zero-trust-gate.yml`: declares `contents: read` and `id-token: write`.
+- `platform/charts/platform-gateway/templates/rbac.yaml`: conditionally renders a ServiceAccount, namespaced Role, and RoleBinding from chart values.
+- `security/oidc-rbac-guardrails.yaml`: records related policy configuration.
+
+## Consequences and failure modes
+
+- A namespaced Role limits scope but cannot grant permissions that genuinely require cluster scope; such exceptions need explicit justification.
+- Templated RBAC is only as restrictive as the values supplied to `.Values.rbac.rules`.
+- Workflow-level permissions do not describe every third-party action's internal behaviour; pin and review actions and their requested access.
+- A checked-in Role or workflow permission block does not prove the live cluster or repository has applied the intended policy.
+
+## Verification
+
+Render and inspect the Helm chart with the intended values. Review every RBAC verb/resource and workflow permission change. In a real cluster, verify the effective service-account permissions with Kubernetes authorization checks.
+
+## Non-goals
+
+This ADR does not claim a live cluster has applied these templates or that every workload in an external environment is least-privileged.
